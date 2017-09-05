@@ -1,0 +1,109 @@
+/**
+ * Environment-backed configuration with explicit defaults for local dev.
+ */
+
+export interface AppConfig {
+  readonly nodeEnv: "development" | "test" | "production";
+  readonly port: number;
+  readonly redisUrl: string;
+  readonly databaseUrl: string;
+  readonly awsRegion: string;
+  readonly snsTopicArn: string | null;
+  readonly sqsQueueUrl: string | null;
+  readonly webhookSigningSecret: string;
+  readonly maxConcurrentDeliveries: number;
+  readonly defaultTimeoutMs: number;
+}
+
+function readEnv(name: string): string | undefined {
+  const v = process.env[name];
+  if (v === undefined || v === "") {
+    return undefined;
+  }
+  return v;
+}
+
+function requireEnv(name: string): string {
+  const v = readEnv(name);
+  if (v === undefined) {
+    throw new Error(`Missing required environment variable: ${name}`);
+  }
+  return v;
+}
+
+function readInt(name: string, fallback: number): number {
+  const raw = readEnv(name);
+  if (raw === undefined) {
+    return fallback;
+  }
+  const n = parseInt(raw, 10);
+  if (Number.isNaN(n) || n < 0) {
+    throw new Error(`Invalid integer for ${name}: ${raw}`);
+  }
+  return n;
+}
+
+function readNodeEnv(): AppConfig["nodeEnv"] {
+  const e = readEnv("NODE_ENV") || "development";
+  if (e === "development" || e === "test" || e === "production") {
+    return e;
+  }
+  throw new Error(`Unsupported NODE_ENV: ${e}`);
+}
+
+/**
+ * Loads configuration from process.env.
+ * In tests, call with a prepared env or stub process.env before import.
+ */
+export function loadConfig(): AppConfig {
+  const nodeEnv = readNodeEnv();
+  const port = readInt("PORT", 3000);
+  const redisUrl =
+    readEnv("REDIS_URL") || "redis://127.0.0.1:6379";
+  const databaseUrl =
+    readEnv("DATABASE_URL") ||
+    "postgres://webhook:webhook@127.0.0.1:5432/webhooks";
+  const awsRegion = readEnv("AWS_REGION") || "us-east-1";
+  const snsTopicArn = readEnv("SNS_TOPIC_ARN") || null;
+  const sqsQueueUrl = readEnv("SQS_QUEUE_URL") || null;
+  const webhookSigningSecret =
+    readEnv("WEBHOOK_SIGNING_SECRET") ||
+    (nodeEnv === "production"
+      ? requireEnv("WEBHOOK_SIGNING_SECRET")
+      : "dev-only-secret-change-me");
+  const maxConcurrentDeliveries = readInt("MAX_CONCURRENT_DELIVERIES", 20);
+  const defaultTimeoutMs = readInt("DEFAULT_TIMEOUT_MS", 10000);
+
+  if (maxConcurrentDeliveries > 500) {
+    throw new Error("MAX_CONCURRENT_DELIVERIES unreasonably high");
+  }
+  if (defaultTimeoutMs < 1000 || defaultTimeoutMs > 120000) {
+    throw new Error("DEFAULT_TIMEOUT_MS out of supported range");
+  }
+
+  return {
+    nodeEnv,
+    port,
+    redisUrl,
+    databaseUrl,
+    awsRegion,
+    snsTopicArn,
+    sqsQueueUrl,
+    webhookSigningSecret,
+    maxConcurrentDeliveries,
+    defaultTimeoutMs,
+  };
+}
+
+let cached: AppConfig | null = null;
+
+export function getConfig(): AppConfig {
+  if (cached === null) {
+    cached = loadConfig();
+  }
+  return cached;
+}
+
+export function resetConfigCacheForTests(): void {
+  cached = null;
+}

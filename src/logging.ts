@@ -1,0 +1,69 @@
+/**
+ * Minimal structured logging without external deps (Node 8 compatible).
+ */
+
+import { getConfig } from "./config";
+
+export type LogLevel = "debug" | "info" | "warn" | "error";
+
+const LEVEL_ORDER: Record<LogLevel, number> = {
+  debug: 10,
+  info: 20,
+  warn: 30,
+  error: 40,
+};
+
+function minLevel(): LogLevel {
+  try {
+    const env = getConfig().nodeEnv;
+    return env === "production" ? "info" : "debug";
+  } catch {
+    return "debug";
+  }
+}
+
+function shouldEmit(level: LogLevel): boolean {
+  return LEVEL_ORDER[level] >= LEVEL_ORDER[minLevel()];
+}
+
+export interface LogFields {
+  [key: string]: string | number | boolean | undefined;
+}
+
+function formatLine(
+  level: LogLevel,
+  msg: string,
+  fields?: LogFields
+): string {
+  const ts = new Date().toISOString();
+  const base = { ts, level, msg };
+  const merged = fields ? { ...base, ...fields } : base;
+  return JSON.stringify(merged);
+}
+
+export const log = {
+  debug(msg: string, fields?: LogFields): void {
+    if (shouldEmit("debug")) {
+      // eslint-disable-next-line no-console
+      console.log(formatLine("debug", msg, fields));
+    }
+  },
+  info(msg: string, fields?: LogFields): void {
+    if (shouldEmit("info")) {
+      // eslint-disable-next-line no-console
+      console.log(formatLine("info", msg, fields));
+    }
+  },
+  warn(msg: string, fields?: LogFields): void {
+    if (shouldEmit("warn")) {
+      // eslint-disable-next-line no-console
+      console.warn(formatLine("warn", msg, fields));
+    }
+  },
+  error(msg: string, fields?: LogFields): void {
+    if (shouldEmit("error")) {
+      // eslint-disable-next-line no-console
+      console.error(formatLine("error", msg, fields));
+    }
+  },
+};

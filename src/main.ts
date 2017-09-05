@@ -3,6 +3,8 @@
  * Future commits will wire HTTP ingress, queue workers, and persistence.
  */
 
+import { loadConfig } from "./config";
+import { log } from "./logging";
 import { DeliveryStatus } from "./types";
 
 const SERVICE_NAME = "reliable-webhooks";
@@ -18,6 +20,12 @@ function banner(): string {
 }
 
 function main(): void {
+  const cfg = loadConfig();
+  log.info("boot", {
+    nodeEnv: cfg.nodeEnv,
+    port: cfg.port,
+    region: cfg.awsRegion,
+  });
   // eslint-disable-next-line no-console
   console.log(banner());
   process.exit(0);
