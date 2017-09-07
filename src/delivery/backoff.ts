@@ -1,0 +1,67 @@
+/**
+ * Exponential backoff with jitter for retry scheduling.
+ */
+
+export interface BackoffOptions {
+  baseMs: number;
+  factor: number;
+  maxMs: number;
+  jitterRatio: number;
+  attempt: number;
+}
+
+const DEFAULT_BASE_MS = 2000;
+const DEFAULT_FACTOR = 2;
+const DEFAULT_MAX_MS = 900000;
+const DEFAULT_JITTER = 0.2;
+
+export function computeDelayMs(opts: BackoffOptions): number {
+  if (opts.attempt < 0) {
+    throw new Error("attempt must be non-negative");
+  }
+  const base = opts.baseMs > 0 ? opts.baseMs : DEFAULT_BASE_MS;
+  const factor = opts.factor > 1 ? opts.factor : DEFAULT_FACTOR;
+  const max = opts.maxMs > 0 ? opts.maxMs : DEFAULT_MAX_MS;
+  const jitter =
+    opts.jitterRatio >= 0 && opts.jitterRatio <= 1
+      ? opts.jitterRatio
+      : DEFAULT_JITTER;
+
+  const raw = Math.min(
+    max,
+    base * Math.pow(factor, Math.max(0, opts.attempt))
+  );
+  const spread = raw * jitter;
+  const delta = (Math.random() * 2 - 1) * spread;
+  const out = Math.round(raw + delta);
+  return Math.min(max, Math.max(base, out));
+}
+
+export function nextAttemptAt(
+  attempt: number,
+  overrides?: Partial<BackoffOptions>
+): Date {
+  const delay = computeDelayMs({
+    baseMs: overrides?.baseMs ?? DEFAULT_BASE_MS,
+    factor: overrides?.factor ?? DEFAULT_FACTOR,
+    maxMs: overrides?.maxMs ?? DEFAULT_MAX_MS,
+    jitterRatio: overrides?.jitterRatio ?? DEFAULT_JITTER,
+    attempt,
+  });
+  return new Date(Date.now() + delay);
+}
+
+export function describeBackoffPlan(maxAttempts: number): string {
+  const lines: string[] = [];
+  for (let i = 0; i < maxAttempts; i += 1) {
+    const ms = computeDelayMs({
+      baseMs: DEFAULT_BASE_MS,
+      factor: DEFAULT_FACTOR,
+      maxMs: DEFAULT_MAX_MS,
+      jitterRatio: 0,
+      attempt: i,
+    });
+    lines.push(`attempt ${i + 1}: ~${ms}ms (no jitter)`);
+  }
+  return lines.join("\n");
+}
