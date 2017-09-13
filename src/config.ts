@@ -31,6 +31,14 @@ export interface AppConfig {
    * Max concurrent connections in the shared `pg` pool (libpq pool size).
    */
   readonly databasePoolMax: number;
+  /**
+   * Lower bound for outbound webhook HTTP socket timeouts (ms).
+   */
+  readonly httpOutboundMinTimeoutMs: number;
+  /**
+   * Upper bound for outbound webhook HTTP socket timeouts (ms).
+   */
+  readonly httpOutboundMaxTimeoutMs: number;
 }
 
 function readEnv(name: string): string | undefined {
@@ -148,6 +156,18 @@ export function loadConfig(): AppConfig {
     throw new Error("PG_POOL_MAX out of supported range");
   }
 
+  const httpOutboundMinTimeoutMs = readInt("HTTP_OUTBOUND_MIN_TIMEOUT_MS", 1000);
+  const httpOutboundMaxTimeoutMs = readInt("HTTP_OUTBOUND_MAX_TIMEOUT_MS", 120000);
+  if (httpOutboundMinTimeoutMs < 250 || httpOutboundMinTimeoutMs > 60000) {
+    throw new Error("HTTP_OUTBOUND_MIN_TIMEOUT_MS out of supported range");
+  }
+  if (
+    httpOutboundMaxTimeoutMs < httpOutboundMinTimeoutMs ||
+    httpOutboundMaxTimeoutMs > 300000
+  ) {
+    throw new Error("HTTP_OUTBOUND_MAX_TIMEOUT_MS out of supported range");
+  }
+
   return {
     nodeEnv,
     port,
@@ -168,6 +188,8 @@ export function loadConfig(): AppConfig {
     logLevel,
     rateLimitWindowMs,
     databasePoolMax,
+    httpOutboundMinTimeoutMs,
+    httpOutboundMaxTimeoutMs,
   };
 }
 

@@ -7,6 +7,7 @@ import * as https from "https";
 import { URL } from "url";
 import { getConfig } from "../config";
 import { log } from "../logging";
+import { clampOutboundTimeoutMs } from "./outboundTimeout";
 import { OutboundRequest, OutboundResponse } from "./types";
 import { truncateBody } from "./types";
 
@@ -58,11 +59,18 @@ export function sendWebhook(
     const isHttps = url.protocol === "https:";
     const lib = isHttps ? https : http;
 
+    const cfg = getConfig();
     const headers: http.OutgoingHttpHeaders = {
       ...req.headers,
       "Content-Length": Buffer.byteLength(req.body, "utf8"),
-      "User-Agent": getConfig().httpUserAgent,
+      "User-Agent": cfg.httpUserAgent,
     };
+
+    const socketTimeoutMs = clampOutboundTimeoutMs(
+      req.timeoutMs,
+      cfg.httpOutboundMinTimeoutMs,
+      cfg.httpOutboundMaxTimeoutMs
+    );
 
     const opts: http.RequestOptions = {
       protocol: url.protocol,
@@ -71,7 +79,7 @@ export function sendWebhook(
       path: `${url.pathname}${url.search}`,
       method: req.method,
       headers,
-      timeout: req.timeoutMs,
+      timeout: socketTimeoutMs,
     };
 
     const request = lib.request(opts, (res) => {
