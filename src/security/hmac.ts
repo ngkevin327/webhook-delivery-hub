@@ -7,7 +7,6 @@ import { getConfig } from "../config";
 
 const HEADER_SIGNATURE = "X-Webhook-Signature";
 const HEADER_TIMESTAMP = "X-Webhook-Timestamp";
-const MAX_CLOCK_SKEW_SEC = 300;
 
 export interface SignResult {
   signatureHeader: string;
@@ -77,7 +76,8 @@ export function verifySignature(input: VerifyInput): boolean {
     input.nowSec !== undefined
       ? input.nowSec
       : Math.floor(Date.now() / 1000);
-  if (Math.abs(now - ts) > MAX_CLOCK_SKEW_SEC) {
+  const maxSkew = getConfig().webhookClockSkewSec;
+  if (Math.abs(now - ts) > maxSkew) {
     return false;
   }
   const payload = `${ts}.${input.rawBody}`;

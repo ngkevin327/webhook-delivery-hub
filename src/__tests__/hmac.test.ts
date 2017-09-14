@@ -15,6 +15,7 @@ describe("hmac signing", () => {
 
   afterEach(() => {
     delete process.env.WEBHOOK_SIGNING_SECRET;
+    delete process.env.WEBHOOK_CLOCK_SKEW_SEC;
     resetConfigCacheForTests();
   });
 
@@ -40,6 +41,38 @@ describe("hmac signing", () => {
       signatureHeader: signed.signatureHeader,
       timestampHeader: String(ts),
       nowSec: ts + 999999,
+    });
+    expect(ok).toBe(false);
+  });
+
+  it("allows skew within configured WEBHOOK_CLOCK_SKEW_SEC", () => {
+    process.env.WEBHOOK_CLOCK_SKEW_SEC = "120";
+    resetConfigCacheForTests();
+    loadConfig();
+    const body = '{"a":1}';
+    const ts = 10_000;
+    const signed = signPayload(body, ts);
+    const ok = verifySignature({
+      rawBody: body,
+      signatureHeader: signed.signatureHeader,
+      timestampHeader: String(ts),
+      nowSec: ts + 100,
+    });
+    expect(ok).toBe(true);
+  });
+
+  it("rejects when outside configured skew window", () => {
+    process.env.WEBHOOK_CLOCK_SKEW_SEC = "60";
+    resetConfigCacheForTests();
+    loadConfig();
+    const body = '{"a":1}';
+    const ts = 50_000;
+    const signed = signPayload(body, ts);
+    const ok = verifySignature({
+      rawBody: body,
+      signatureHeader: signed.signatureHeader,
+      timestampHeader: String(ts),
+      nowSec: ts + 200,
     });
     expect(ok).toBe(false);
   });

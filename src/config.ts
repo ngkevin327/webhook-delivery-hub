@@ -39,6 +39,10 @@ export interface AppConfig {
    * Upper bound for outbound webhook HTTP socket timeouts (ms).
    */
   readonly httpOutboundMaxTimeoutMs: number;
+  /**
+   * Allowed skew between signing timestamp and verifier clock (seconds).
+   */
+  readonly webhookClockSkewSec: number;
 }
 
 function readEnv(name: string): string | undefined {
@@ -168,6 +172,11 @@ export function loadConfig(): AppConfig {
     throw new Error("HTTP_OUTBOUND_MAX_TIMEOUT_MS out of supported range");
   }
 
+  const webhookClockSkewSec = readInt("WEBHOOK_CLOCK_SKEW_SEC", 300);
+  if (webhookClockSkewSec < 60 || webhookClockSkewSec > 3600) {
+    throw new Error("WEBHOOK_CLOCK_SKEW_SEC out of supported range");
+  }
+
   return {
     nodeEnv,
     port,
@@ -190,6 +199,7 @@ export function loadConfig(): AppConfig {
     databasePoolMax,
     httpOutboundMinTimeoutMs,
     httpOutboundMaxTimeoutMs,
+    webhookClockSkewSec,
   };
 }
 
