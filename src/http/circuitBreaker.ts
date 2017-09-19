@@ -104,6 +104,25 @@ export function recordFailure(
   }
 }
 
+/**
+ * Milliseconds until an open breaker allows the next half-open probe, or zero
+ * when not cooling down from an open state.
+ */
+export function cooldownRemainingMs(
+  url: string,
+  opts: BreakerOptions = DEFAULTS
+): number {
+  const key = hostKey(url);
+  const b = buckets.get(key);
+  if (!b || b.state !== "open") {
+    return 0;
+  }
+  const now = Date.now();
+  const opened = b.openedAt || now;
+  const reopenAt = opened + opts.openSeconds * 1000;
+  return Math.max(0, reopenAt - now);
+}
+
 export function resetBreakerForTests(): void {
   buckets.clear();
 }
