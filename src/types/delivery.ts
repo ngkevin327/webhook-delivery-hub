@@ -63,6 +63,46 @@ export function classifyHttpOutcome(status: number): "ok" | "retry" | "fail" {
   return "retry";
 }
 
+/** True when the status usually indicates the subscriber edge or LB is unhealthy. */
+export function isEdgeOrGatewayFailure(status: number): boolean {
+  return status === 502 || status === 503 || status === 504;
+}
+
+/** True when credentials or signed payload contract failed at the subscriber. */
+export function isAuthOrContractFailure(status: number): boolean {
+  return (
+    status === 401 ||
+    status === 403 ||
+    status === 405 ||
+    status === 422
+  );
+}
+
+/** Buckets HTTP codes for compact operator logs without leaking full ranges. */
+export function summarizeHttpStatusBucket(
+  status: number | null
+): "success" | "throttle" | "client" | "edge" | "server" | "unknown" {
+  if (status === null || Number.isNaN(status)) {
+    return "unknown";
+  }
+  if (status >= 200 && status < 300) {
+    return "success";
+  }
+  if (status === 429) {
+    return "throttle";
+  }
+  if (status >= 400 && status < 500) {
+    return "client";
+  }
+  if (isEdgeOrGatewayFailure(status)) {
+    return "edge";
+  }
+  if (status >= 500 && status < 600) {
+    return "server";
+  }
+  return "unknown";
+}
+
 export interface DeliveryAttemptMeta {
   deliveryId: DeliveryId;
   attemptNumber: number;
