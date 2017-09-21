@@ -50,6 +50,13 @@ export async function releaseLeader(
   await redis.eval(lua, 1, key, holderId);
 }
 
+export async function isLeaderHeld(namespace: string): Promise<boolean> {
+  const key = lockKey(namespace);
+  const redis = getRedis();
+  const n = await redis.exists(key);
+  return Number(n) === 1;
+}
+
 export async function extendLeader(
   namespace: string,
   holderId: string,
