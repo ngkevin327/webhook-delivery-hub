@@ -26,12 +26,13 @@ export async function receiveOne(
   waitSeconds: number
 ): Promise<ReceiveWorkMessage | null> {
   const sqs = getSqs();
+  const visibility = getConfig().sqsVisibilityTimeoutSec;
   const res = await sqs
     .receiveMessage({
       QueueUrl: queueUrl,
       MaxNumberOfMessages: 1,
       WaitTimeSeconds: Math.min(20, Math.max(0, waitSeconds)),
-      VisibilityTimeout: 30,
+      VisibilityTimeout: visibility,
     })
     .promise();
   const msg = res.Messages && res.Messages[0];

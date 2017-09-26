@@ -43,6 +43,10 @@ export interface AppConfig {
    * Allowed skew between signing timestamp and verifier clock (seconds).
    */
   readonly webhookClockSkewSec: number;
+  /**
+   * SQS visibility timeout for long-poll receives (seconds).
+   */
+  readonly sqsVisibilityTimeoutSec: number;
 }
 
 function readEnv(name: string): string | undefined {
@@ -177,6 +181,11 @@ export function loadConfig(): AppConfig {
     throw new Error("WEBHOOK_CLOCK_SKEW_SEC out of supported range");
   }
 
+  const sqsVisibilityTimeoutSec = readInt("SQS_VISIBILITY_TIMEOUT_SEC", 30);
+  if (sqsVisibilityTimeoutSec < 0 || sqsVisibilityTimeoutSec > 43200) {
+    throw new Error("SQS_VISIBILITY_TIMEOUT_SEC out of supported range");
+  }
+
   return {
     nodeEnv,
     port,
@@ -200,6 +209,7 @@ export function loadConfig(): AppConfig {
     httpOutboundMinTimeoutMs,
     httpOutboundMaxTimeoutMs,
     webhookClockSkewSec,
+    sqsVisibilityTimeoutSec,
   };
 }
 
