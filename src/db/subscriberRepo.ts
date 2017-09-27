@@ -54,6 +54,17 @@ export async function listActiveSubscribers(): Promise<SubscriberRow[]> {
   return res.rows.map((r) => mapRow(r as Record<string, unknown>));
 }
 
+export async function countActiveSubscribers(): Promise<number> {
+  const sql = `
+    SELECT COUNT(*)::int AS c
+    FROM subscribers
+    WHERE disabled = false
+  `;
+  const res = await query(sql);
+  const raw = (res.rows[0] as Record<string, unknown>).c;
+  return Number(raw);
+}
+
 export interface CreateSubscriberInput {
   name: string;
   targetUrl: string;
