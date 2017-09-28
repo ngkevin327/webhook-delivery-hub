@@ -29,6 +29,29 @@ export interface LogFields {
   [key: string]: string | number | boolean | undefined;
 }
 
+export function redactSensitiveLogFields(
+  fields?: LogFields
+): LogFields | undefined {
+  if (!fields) {
+    return undefined;
+  }
+  const out: LogFields = {};
+  Object.keys(fields).forEach((k) => {
+    const lower = k.toLowerCase();
+    if (
+      lower.indexOf("secret") >= 0 ||
+      lower.indexOf("token") >= 0 ||
+      lower.indexOf("password") >= 0 ||
+      lower.indexOf("authorization") >= 0
+    ) {
+      out[k] = "[redacted]";
+    } else {
+      out[k] = fields[k];
+    }
+  });
+  return out;
+}
+
 function formatLine(
   level: LogLevel,
   msg: string,
@@ -36,7 +59,8 @@ function formatLine(
 ): string {
   const ts = new Date().toISOString();
   const base = { ts, level, msg };
-  const merged = fields ? { ...base, ...fields } : base;
+  const safe = redactSensitiveLogFields(fields);
+  const merged = safe ? { ...base, ...safe } : base;
   return JSON.stringify(merged);
 }
 
