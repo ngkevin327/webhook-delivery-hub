@@ -47,6 +47,10 @@ export interface AppConfig {
    * SQS visibility timeout for long-poll receives (seconds).
    */
   readonly sqsVisibilityTimeoutSec: number;
+  /**
+   * Maximum JSON body size for POST /v1/events ingestion (bytes).
+   */
+  readonly webhookIngestMaxBytes: number;
 }
 
 function readEnv(name: string): string | undefined {
@@ -186,6 +190,11 @@ export function loadConfig(): AppConfig {
     throw new Error("SQS_VISIBILITY_TIMEOUT_SEC out of supported range");
   }
 
+  const webhookIngestMaxBytes = readInt("WEBHOOK_INGEST_MAX_BYTES", 262144);
+  if (webhookIngestMaxBytes < 4096 || webhookIngestMaxBytes > 1048576) {
+    throw new Error("WEBHOOK_INGEST_MAX_BYTES out of supported range");
+  }
+
   return {
     nodeEnv,
     port,
@@ -210,6 +219,7 @@ export function loadConfig(): AppConfig {
     httpOutboundMaxTimeoutMs,
     webhookClockSkewSec,
     sqsVisibilityTimeoutSec,
+    webhookIngestMaxBytes,
   };
 }
 

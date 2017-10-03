@@ -5,6 +5,7 @@
 import * as http from "http";
 import { insertDelivery } from "../db/deliveryRepo";
 import { getSubscriberById } from "../db/subscriberRepo";
+import { getConfig } from "../config";
 import { readJsonBody } from "../http/readJsonBody";
 import { log } from "../logging";
 import { recordWebhookEventAccepted } from "../metrics/counters";
@@ -13,8 +14,6 @@ import {
   validateEnvelope,
   WebhookEventEnvelope,
 } from "../types/webhookEvent";
-
-const MAX_INGEST_BYTES = 256 * 1024;
 
 export interface IngestPayload {
   subscriberId: string;
@@ -29,7 +28,7 @@ export async function handlePostV1Events(
   res: http.ServerResponse
 ): Promise<void> {
   const parsed = await readJsonBody<IngestPayload>(req, {
-    maxBytes: MAX_INGEST_BYTES,
+    maxBytes: getConfig().webhookIngestMaxBytes,
   });
   if (!parsed.ok) {
     sendJson(res, parsed.status, { error: parsed.error });
