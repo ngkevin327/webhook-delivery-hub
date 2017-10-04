@@ -51,6 +51,10 @@ export interface AppConfig {
    * Maximum JSON body size for POST /v1/events ingestion (bytes).
    */
   readonly webhookIngestMaxBytes: number;
+  /**
+   * How many due rows to load per leader drain tick (cannot exceed maxConcurrentDeliveries).
+   */
+  readonly drainDueBatchLimit: number;
 }
 
 function readEnv(name: string): string | undefined {
@@ -195,6 +199,14 @@ export function loadConfig(): AppConfig {
     throw new Error("WEBHOOK_INGEST_MAX_BYTES out of supported range");
   }
 
+  const drainDueBatchLimit = readInt(
+    "DRAIN_DUE_BATCH_LIMIT",
+    maxConcurrentDeliveries
+  );
+  if (drainDueBatchLimit < 1 || drainDueBatchLimit > maxConcurrentDeliveries) {
+    throw new Error("DRAIN_DUE_BATCH_LIMIT out of supported range");
+  }
+
   return {
     nodeEnv,
     port,
@@ -220,6 +232,7 @@ export function loadConfig(): AppConfig {
     webhookClockSkewSec,
     sqsVisibilityTimeoutSec,
     webhookIngestMaxBytes,
+    drainDueBatchLimit,
   };
 }
 

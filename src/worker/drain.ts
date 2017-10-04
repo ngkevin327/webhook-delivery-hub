@@ -34,8 +34,7 @@ export async function drainDueBatch(): Promise<DrainResult> {
 
   let processed = 0;
   try {
-    const batch = cfg.maxConcurrentDeliveries;
-    const due = await listDueDeliveries(batch);
+    const due = await listDueDeliveries(cfg.drainDueBatchLimit);
     for (const d of due) {
       await extendLeader(NS, token, 45);
       const r = await runDeliveryOnce(d.id);
