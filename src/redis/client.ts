@@ -28,12 +28,13 @@ export function redisReconnectDelayMs(times: number): number | null {
 
 export function getRedis(): any {
   if (shared === null) {
-    const url = getConfig().redisUrl;
+    const cfg = getConfig();
+    const url = cfg.redisUrl;
     shared = new Redis(url, {
       maxRetriesPerRequest: 2,
       enableReadyCheck: true,
       lazyConnect: false,
-      connectTimeout: 8000,
+      connectTimeout: cfg.redisConnectTimeoutMs,
       retryStrategy: (times: number) => {
         const delay = redisReconnectDelayMs(times);
         if (delay === null) {

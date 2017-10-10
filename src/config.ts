@@ -55,6 +55,10 @@ export interface AppConfig {
    * How many due rows to load per leader drain tick (cannot exceed maxConcurrentDeliveries).
    */
   readonly drainDueBatchLimit: number;
+  /**
+   * Initial TCP connect timeout for Redis clients (ms).
+   */
+  readonly redisConnectTimeoutMs: number;
 }
 
 function readEnv(name: string): string | undefined {
@@ -207,6 +211,11 @@ export function loadConfig(): AppConfig {
     throw new Error("DRAIN_DUE_BATCH_LIMIT out of supported range");
   }
 
+  const redisConnectTimeoutMs = readInt("REDIS_CONNECT_TIMEOUT_MS", 8000);
+  if (redisConnectTimeoutMs < 1000 || redisConnectTimeoutMs > 120000) {
+    throw new Error("REDIS_CONNECT_TIMEOUT_MS out of supported range");
+  }
+
   return {
     nodeEnv,
     port,
@@ -233,6 +242,7 @@ export function loadConfig(): AppConfig {
     sqsVisibilityTimeoutSec,
     webhookIngestMaxBytes,
     drainDueBatchLimit,
+    redisConnectTimeoutMs,
   };
 }
 
