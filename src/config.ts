@@ -59,6 +59,10 @@ export interface AppConfig {
    * Initial TCP connect timeout for Redis clients (ms).
    */
   readonly redisConnectTimeoutMs: number;
+  /**
+   * libpq connection establishment timeout for the Postgres pool (ms).
+   */
+  readonly pgConnectionTimeoutMs: number;
 }
 
 function readEnv(name: string): string | undefined {
@@ -216,6 +220,11 @@ export function loadConfig(): AppConfig {
     throw new Error("REDIS_CONNECT_TIMEOUT_MS out of supported range");
   }
 
+  const pgConnectionTimeoutMs = readInt("PG_CONNECT_TIMEOUT_MS", 10_000);
+  if (pgConnectionTimeoutMs < 1000 || pgConnectionTimeoutMs > 120000) {
+    throw new Error("PG_CONNECT_TIMEOUT_MS out of supported range");
+  }
+
   return {
     nodeEnv,
     port,
@@ -243,6 +252,7 @@ export function loadConfig(): AppConfig {
     webhookIngestMaxBytes,
     drainDueBatchLimit,
     redisConnectTimeoutMs,
+    pgConnectionTimeoutMs,
   };
 }
 
