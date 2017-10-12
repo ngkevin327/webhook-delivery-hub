@@ -1,19 +1,29 @@
 import { parseDeliveriesLimitParam } from "../api/deliveriesList";
 
 describe("parseDeliveriesLimitParam", () => {
-  it("defaults to 25", () => {
-    expect(parseDeliveriesLimitParam(null)).toBe(25);
-    expect(parseDeliveriesLimitParam("")).toBe(25);
+  const max = 100;
+
+  it("defaults to twenty five when max allows", () => {
+    expect(parseDeliveriesLimitParam(null, max)).toBe(25);
+    expect(parseDeliveriesLimitParam("", max)).toBe(25);
+  });
+
+  it("defaults to max when ceiling is below twenty five", () => {
+    expect(parseDeliveriesLimitParam(null, 10)).toBe(10);
   });
 
   it("parses numeric strings", () => {
-    expect(parseDeliveriesLimitParam("10")).toBe(10);
-    expect(parseDeliveriesLimitParam("1")).toBe(1);
+    expect(parseDeliveriesLimitParam("10", max)).toBe(10);
+    expect(parseDeliveriesLimitParam("1", max)).toBe(1);
   });
 
-  it("rejects out of range", () => {
-    expect(() => parseDeliveriesLimitParam("0")).toThrow();
-    expect(() => parseDeliveriesLimitParam("101")).toThrow();
-    expect(() => parseDeliveriesLimitParam("nope")).toThrow();
+  it("rejects out of range against max", () => {
+    expect(() => parseDeliveriesLimitParam("0", max)).toThrow();
+    expect(() => parseDeliveriesLimitParam("101", max)).toThrow();
+    expect(() => parseDeliveriesLimitParam("nope", max)).toThrow();
+  });
+
+  it("accepts the ceiling when raised", () => {
+    expect(parseDeliveriesLimitParam("250", 500)).toBe(250);
   });
 });

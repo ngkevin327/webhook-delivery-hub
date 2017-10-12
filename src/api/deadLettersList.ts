@@ -13,6 +13,7 @@ import {
   findDeadLetterByDelivery,
   listRecentDeadLetters,
 } from "../delivery/deadLetter";
+import { getConfig } from "../config";
 import { newDeliveryId } from "../types/delivery";
 import { log } from "../logging";
 import { parseDeliveriesLimitParam } from "./deliveriesList";
@@ -58,7 +59,10 @@ export function parseDeadLettersQuery(search: string): ParsedDeadLettersQuery {
   const limitParam =
     limitRaw === undefined ? null : String(limitRaw);
   try {
-    const limit = parseDeliveriesLimitParam(limitParam);
+    const limit = parseDeliveriesLimitParam(
+      limitParam,
+      getConfig().adminListLimitMax
+    );
     return { kind: "list", limit };
   } catch {
     return { kind: "invalid_limit" };

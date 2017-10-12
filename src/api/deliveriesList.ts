@@ -8,14 +8,18 @@ import {
   countDeliveriesTotal,
   listRecentDeliverySummaries,
 } from "../db/deliveryRepo";
+import { getConfig } from "../config";
 import { log } from "../logging";
 
-export function parseDeliveriesLimitParam(raw: string | null): number {
+export function parseDeliveriesLimitParam(
+  raw: string | null,
+  maxLimit: number
+): number {
   if (raw === null || raw === "") {
-    return 25;
+    return Math.min(25, maxLimit);
   }
   const n = parseInt(raw, 10);
-  if (Number.isNaN(n) || n < 1 || n > 100) {
+  if (Number.isNaN(n) || n < 1 || n > maxLimit) {
     throw new Error("invalid_limit");
   }
   return n;
@@ -42,7 +46,7 @@ export async function handleGetV1Deliveries(
     limitRaw === undefined ? null : String(limitRaw);
   let limit: number;
   try {
-    limit = parseDeliveriesLimitParam(limitParam);
+    limit = parseDeliveriesLimitParam(limitParam, getConfig().adminListLimitMax);
   } catch {
     sendJson(res, 400, { error: "invalid_limit" });
     return;

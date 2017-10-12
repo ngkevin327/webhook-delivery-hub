@@ -63,6 +63,10 @@ export interface AppConfig {
    * libpq connection establishment timeout for the Postgres pool (ms).
    */
   readonly pgConnectionTimeoutMs: number;
+  /**
+   * Upper bound for admin API `?limit=` query parameters (deliveries and dead letters).
+   */
+  readonly adminListLimitMax: number;
 }
 
 function readEnv(name: string): string | undefined {
@@ -225,6 +229,11 @@ export function loadConfig(): AppConfig {
     throw new Error("PG_CONNECT_TIMEOUT_MS out of supported range");
   }
 
+  const adminListLimitMax = readInt("ADMIN_LIST_LIMIT_MAX", 100);
+  if (adminListLimitMax < 10 || adminListLimitMax > 500) {
+    throw new Error("ADMIN_LIST_LIMIT_MAX out of supported range");
+  }
+
   return {
     nodeEnv,
     port,
@@ -253,6 +262,7 @@ export function loadConfig(): AppConfig {
     drainDueBatchLimit,
     redisConnectTimeoutMs,
     pgConnectionTimeoutMs,
+    adminListLimitMax,
   };
 }
 
