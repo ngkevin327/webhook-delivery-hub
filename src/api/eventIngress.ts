@@ -8,7 +8,10 @@ import { getSubscriberById } from "../db/subscriberRepo";
 import { getConfig } from "../config";
 import { readJsonBody } from "../http/readJsonBody";
 import { log } from "../logging";
-import { recordWebhookEventAccepted } from "../metrics/counters";
+import {
+  recordWebhookEventAccepted,
+  recordWebhookPayloadRejected,
+} from "../metrics/counters";
 import { newSubscriberId, SubscriberId } from "../types/delivery";
 import {
   validateEnvelope,
@@ -31,6 +34,9 @@ export async function handlePostV1Events(
     maxBytes: getConfig().webhookIngestMaxBytes,
   });
   if (!parsed.ok) {
+    if (parsed.status === 413) {
+      recordWebhookPayloadRejected();
+    }
     sendJson(res, parsed.status, { error: parsed.error });
     return;
   }

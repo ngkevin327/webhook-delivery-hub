@@ -11,7 +11,8 @@ export type CounterName =
   | "http_errors"
   | "rate_limit_checks"
   | "rate_limit_rejections"
-  | "webhook_events_accepted";
+  | "webhook_events_accepted"
+  | "webhook_events_rejected_oversize";
 
 const values: Record<CounterName, number> = {
   deliveries_attempted: 0,
@@ -23,6 +24,7 @@ const values: Record<CounterName, number> = {
   rate_limit_checks: 0,
   rate_limit_rejections: 0,
   webhook_events_accepted: 0,
+  webhook_events_rejected_oversize: 0,
 };
 
 export function inc(name: CounterName, delta: number = 1): void {
@@ -52,6 +54,7 @@ export function formatPrometheusText(): string {
     "rate_limit_checks",
     "rate_limit_rejections",
     "webhook_events_accepted",
+    "webhook_events_rejected_oversize",
   ];
   names.forEach((n) => {
     lines.push(`# TYPE ${n} counter`);
@@ -136,14 +139,20 @@ export function recordWebhookEventAccepted(): void {
   inc("webhook_events_accepted", 1);
 }
 
+/** POST /v1/events body exceeded configured maxBytes (HTTP 413). */
+export function recordWebhookPayloadRejected(): void {
+  inc("webhook_events_rejected_oversize", 1);
+}
+
 /**
  * Human-readable line for logs when correlating ingress volume with queue depth.
  */
 export function describeIngestCounters(): string {
-  const n = getCounter("webhook_events_accepted");
-  if (n === 0) {
+  const accepted = getCounter("webhook_events_accepted");
+  const rejected = getCounter("webhook_events_rejected_oversize");
+  if (accepted === 0 && rejected === 0) {
     return "ingest: no events accepted yet";
   }
-  return `ingest: accepted_events=${n}`;
+  return `ingest: accepted_events=${accepted} rejected_oversize=${rejected}`;
 }
 
