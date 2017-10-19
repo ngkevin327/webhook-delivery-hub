@@ -11,7 +11,10 @@ let snsClient: AWS.SNS | null = null;
 function getSns(): AWS.SNS {
   if (snsClient === null) {
     const cfg = getConfig();
-    snsClient = new AWS.SNS({ region: cfg.awsRegion });
+    snsClient = new AWS.SNS({
+      region: cfg.awsRegion,
+      httpOptions: { timeout: cfg.awsHttpTimeoutMs },
+    });
   }
   return snsClient;
 }

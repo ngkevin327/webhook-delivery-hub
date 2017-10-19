@@ -67,6 +67,10 @@ export interface AppConfig {
    * Upper bound for admin API `?limit=` query parameters (deliveries and dead letters).
    */
   readonly adminListLimitMax: number;
+  /**
+   * Socket timeout for AWS SDK HTTP calls (SNS/SQS), in milliseconds.
+   */
+  readonly awsHttpTimeoutMs: number;
 }
 
 function readEnv(name: string): string | undefined {
@@ -234,6 +238,11 @@ export function loadConfig(): AppConfig {
     throw new Error("ADMIN_LIST_LIMIT_MAX out of supported range");
   }
 
+  const awsHttpTimeoutMs = readInt("AWS_HTTP_TIMEOUT_MS", 120000);
+  if (awsHttpTimeoutMs < 1000 || awsHttpTimeoutMs > 300000) {
+    throw new Error("AWS_HTTP_TIMEOUT_MS out of supported range");
+  }
+
   return {
     nodeEnv,
     port,
@@ -263,6 +272,7 @@ export function loadConfig(): AppConfig {
     redisConnectTimeoutMs,
     pgConnectionTimeoutMs,
     adminListLimitMax,
+    awsHttpTimeoutMs,
   };
 }
 

@@ -11,7 +11,10 @@ let sqsClient: AWS.SQS | null = null;
 function getSqs(): AWS.SQS {
   if (sqsClient === null) {
     const cfg = getConfig();
-    sqsClient = new AWS.SQS({ region: cfg.awsRegion });
+    sqsClient = new AWS.SQS({
+      region: cfg.awsRegion,
+      httpOptions: { timeout: cfg.awsHttpTimeoutMs },
+    });
   }
   return sqsClient;
 }
