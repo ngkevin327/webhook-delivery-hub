@@ -13,6 +13,7 @@ export interface AppConfig {
   readonly webhookSigningSecret: string;
   readonly maxConcurrentDeliveries: number;
   readonly defaultTimeoutMs: number;
+  readonly httpUserAgent: string;
 }
 
 function readEnv(name: string): string | undefined {
@@ -73,6 +74,9 @@ export function loadConfig(): AppConfig {
       : "dev-only-secret-change-me");
   const maxConcurrentDeliveries = readInt("MAX_CONCURRENT_DELIVERIES", 20);
   const defaultTimeoutMs = readInt("DEFAULT_TIMEOUT_MS", 10000);
+  const httpUserAgent =
+    readEnv("HTTP_USER_AGENT") ||
+    "reliable-webhooks/0.1 (+https://github.com/local/reliable-webhooks)";
 
   if (maxConcurrentDeliveries > 500) {
     throw new Error("MAX_CONCURRENT_DELIVERIES unreasonably high");
@@ -92,6 +96,7 @@ export function loadConfig(): AppConfig {
     webhookSigningSecret,
     maxConcurrentDeliveries,
     defaultTimeoutMs,
+    httpUserAgent,
   };
 }
 
