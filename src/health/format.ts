@@ -9,6 +9,7 @@ export function formatHealthReport(r: HealthReport): string {
     `status=${r.ok ? "ok" : "degraded"}`,
     `aws_sidecar=${r.awsSidecarOk ? "ok" : "degraded"}`,
     versionLine,
+    `uptime_sec=${r.processUptimeSec}`,
     `redis=${r.checks.redis}`,
     `postgres=${r.checks.postgres}`,
     `sns=${r.checks.sns}`,

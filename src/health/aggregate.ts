@@ -72,6 +72,7 @@ export async function buildHealthReport(): Promise<HealthReport> {
     ok,
     awsSidecarOk,
     serviceVersion,
+    processUptimeSec: Math.floor(process.uptime()),
     checks: {
       redis,
       postgres,

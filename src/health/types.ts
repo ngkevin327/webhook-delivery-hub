@@ -6,6 +6,8 @@ export interface HealthReport {
    * Optional release/build label (SERVICE_VERSION) for support tickets.
    */
   serviceVersion: string | null;
+  /** Whole-process uptime in seconds (floored), from process.uptime(). */
+  processUptimeSec: number;
   checks: {
     redis: boolean;
     postgres: boolean;
