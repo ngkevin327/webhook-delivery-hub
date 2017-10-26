@@ -71,6 +71,10 @@ export interface AppConfig {
    * Socket timeout for AWS SDK HTTP calls (SNS/SQS), in milliseconds.
    */
   readonly awsHttpTimeoutMs: number;
+  /**
+   * receiveMessage MaxNumberOfMessages (1–10 per AWS limits).
+   */
+  readonly sqsReceiveMaxMessages: number;
 }
 
 function readEnv(name: string): string | undefined {
@@ -243,6 +247,11 @@ export function loadConfig(): AppConfig {
     throw new Error("AWS_HTTP_TIMEOUT_MS out of supported range");
   }
 
+  const sqsReceiveMaxMessages = readInt("SQS_RECEIVE_MAX_MESSAGES", 1);
+  if (sqsReceiveMaxMessages < 1 || sqsReceiveMaxMessages > 10) {
+    throw new Error("SQS_RECEIVE_MAX_MESSAGES out of supported range");
+  }
+
   return {
     nodeEnv,
     port,
@@ -273,6 +282,7 @@ export function loadConfig(): AppConfig {
     pgConnectionTimeoutMs,
     adminListLimitMax,
     awsHttpTimeoutMs,
+    sqsReceiveMaxMessages,
   };
 }
 

@@ -28,17 +28,25 @@ export async function receiveOne(
   queueUrl: string,
   waitSeconds: number
 ): Promise<ReceiveWorkMessage | null> {
+  const cfg = getConfig();
   const sqs = getSqs();
-  const visibility = getConfig().sqsVisibilityTimeoutSec;
+  const visibility = cfg.sqsVisibilityTimeoutSec;
   const res = await sqs
     .receiveMessage({
       QueueUrl: queueUrl,
-      MaxNumberOfMessages: 1,
+      MaxNumberOfMessages: cfg.sqsReceiveMaxMessages,
       WaitTimeSeconds: Math.min(20, Math.max(0, waitSeconds)),
       VisibilityTimeout: visibility,
     })
     .promise();
-  const msg = res.Messages && res.Messages[0];
+  const list = res.Messages || [];
+  if (list.length > 1) {
+    log.warn("sqs_receive_batch_partial", {
+      returned: list.length,
+      handled: 1,
+    });
+  }
+  const msg = list[0];
   if (!msg || !msg.Body || !msg.ReceiptHandle) {
     return null;
   }

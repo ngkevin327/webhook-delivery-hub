@@ -21,7 +21,7 @@ describe("cooldownRemainingMs", () => {
   });
 
   afterEach(() => {
-    (Date.now as jest.Mock).mockRestore();
+    jest.restoreAllMocks();
     resetBreakerForTests();
   });
 
