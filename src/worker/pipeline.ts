@@ -14,6 +14,7 @@ import { getSubscriberById } from "../db/subscriberRepo";
 import { sendWebhook } from "../http/client";
 import { buildSignedHeaders } from "../security/hmac";
 import { log } from "../logging";
+import { inc, observeDeliveryStatus } from "../metrics/counters";
 import { reserveSlidingWindow } from "../rateLimit/slidingWindow";
 import type { DeliveryId } from "../types/delivery";
 import { DeliveryStatus } from "../types/delivery";
@@ -75,6 +76,7 @@ export async function runDeliveryOnce(
       updatedAt: new Date(),
     };
     await updateDeliveryState(retry);
+    observeDeliveryStatus(retry.status, true);
     return { deliveryId: id, outcome: "skipped_rate_limited" };
   }
 
@@ -111,6 +113,11 @@ export async function runDeliveryOnce(
     status: dispatch.status,
     httpStatus: httpRes.statusCode === null ? "" : String(httpRes.statusCode),
   });
+
+  observeDeliveryStatus(dispatch.status, false);
+  if (httpRes.errorMessage) {
+    inc("http_errors", 1);
+  }
 
   return {
     deliveryId: id,
