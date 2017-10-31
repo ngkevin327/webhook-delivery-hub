@@ -14,6 +14,7 @@ export interface AppConfig {
   readonly maxConcurrentDeliveries: number;
   readonly defaultTimeoutMs: number;
   readonly httpUserAgent: string;
+  readonly maxDeliveryAttempts: number;
 }
 
 function readEnv(name: string): string | undefined {
@@ -77,12 +78,16 @@ export function loadConfig(): AppConfig {
   const httpUserAgent =
     readEnv("HTTP_USER_AGENT") ||
     "reliable-webhooks/0.1 (+https://github.com/local/reliable-webhooks)";
+  const maxDeliveryAttempts = readInt("MAX_DELIVERY_ATTEMPTS", 8);
 
   if (maxConcurrentDeliveries > 500) {
     throw new Error("MAX_CONCURRENT_DELIVERIES unreasonably high");
   }
   if (defaultTimeoutMs < 1000 || defaultTimeoutMs > 120000) {
     throw new Error("DEFAULT_TIMEOUT_MS out of supported range");
+  }
+  if (maxDeliveryAttempts < 1 || maxDeliveryAttempts > 50) {
+    throw new Error("MAX_DELIVERY_ATTEMPTS out of supported range");
   }
 
   return {
@@ -97,6 +102,7 @@ export function loadConfig(): AppConfig {
     maxConcurrentDeliveries,
     defaultTimeoutMs,
     httpUserAgent,
+    maxDeliveryAttempts,
   };
 }
 
