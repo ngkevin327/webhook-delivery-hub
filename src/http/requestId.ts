@@ -5,16 +5,15 @@
 import * as crypto from "crypto";
 import * as http from "http";
 import { URL } from "url";
-
-const HEADER_IN = "x-request-id";
-const HEADER_OUT = "x-request-id";
+import { getConfig } from "../config";
 
 export function createRequestId(): string {
   return crypto.randomBytes(12).toString("hex");
 }
 
 export function getOrCreateRequestId(req: http.IncomingMessage): string {
-  const raw = req.headers[HEADER_IN];
+  const headerName = getConfig().httpRequestIdHeader;
+  const raw = req.headers[headerName];
   const fromHeader = Array.isArray(raw) ? raw[0] : raw;
   if (
     fromHeader &&
@@ -31,7 +30,7 @@ export function attachRequestIdHeader(
   res: http.ServerResponse,
   id: string
 ): void {
-  res.setHeader(HEADER_OUT, id);
+  res.setHeader(getConfig().httpRequestIdHeader, id);
 }
 
 export function requestIdField(id: string): { requestId: string } {

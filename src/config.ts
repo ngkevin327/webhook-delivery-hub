@@ -75,6 +75,10 @@ export interface AppConfig {
    * receiveMessage MaxNumberOfMessages (1–10 per AWS limits).
    */
   readonly sqsReceiveMaxMessages: number;
+  /**
+   * Incoming/outgoing HTTP header used for request correlation ids (lowercase token).
+   */
+  readonly httpRequestIdHeader: string;
 }
 
 function readEnv(name: string): string | undefined {
@@ -252,6 +256,13 @@ export function loadConfig(): AppConfig {
     throw new Error("SQS_RECEIVE_MAX_MESSAGES out of supported range");
   }
 
+  const httpRequestIdHeaderRaw =
+    readEnv("HTTP_REQUEST_ID_HEADER") || "x-request-id";
+  const httpRequestIdHeader = httpRequestIdHeaderRaw.trim().toLowerCase();
+  if (!/^[a-z0-9][a-z0-9-]{2,63}$/.test(httpRequestIdHeader)) {
+    throw new Error("HTTP_REQUEST_ID_HEADER invalid");
+  }
+
   return {
     nodeEnv,
     port,
@@ -283,6 +294,7 @@ export function loadConfig(): AppConfig {
     adminListLimitMax,
     awsHttpTimeoutMs,
     sqsReceiveMaxMessages,
+    httpRequestIdHeader,
   };
 }
 
