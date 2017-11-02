@@ -28,6 +28,10 @@ export interface AppConfig {
    */
   readonly rateLimitWindowMs: number;
   /**
+   * Delay before the next attempt when a delivery is deferred for rate limiting (ms).
+   */
+  readonly rateLimitRetryDelayMs: number;
+  /**
    * Max concurrent connections in the shared `pg` pool (libpq pool size).
    */
   readonly databasePoolMax: number;
@@ -191,6 +195,11 @@ export function loadConfig(): AppConfig {
     throw new Error("RATE_LIMIT_WINDOW_MS out of supported range");
   }
 
+  const rateLimitRetryDelayMs = readInt("RATE_LIMIT_RETRY_DELAY_MS", 2000);
+  if (rateLimitRetryDelayMs < 500 || rateLimitRetryDelayMs > 120000) {
+    throw new Error("RATE_LIMIT_RETRY_DELAY_MS out of supported range");
+  }
+
   const databasePoolMax = readInt("PG_POOL_MAX", 20);
   if (databasePoolMax < 1 || databasePoolMax > 100) {
     throw new Error("PG_POOL_MAX out of supported range");
@@ -282,6 +291,7 @@ export function loadConfig(): AppConfig {
     backoffJitterRatio,
     logLevel,
     rateLimitWindowMs,
+    rateLimitRetryDelayMs,
     databasePoolMax,
     httpOutboundMinTimeoutMs,
     httpOutboundMaxTimeoutMs,

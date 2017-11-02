@@ -75,7 +75,7 @@ export async function runDeliveryOnce(
       ...record,
       status: DeliveryStatus.FailedRetryable,
       attemptCount: record.attemptCount,
-      nextAttemptAt: new Date(Date.now() + 2000),
+      nextAttemptAt: new Date(Date.now() + cfg.rateLimitRetryDelayMs),
       lastError: "rate_limited",
       updatedAt: new Date(),
     };
