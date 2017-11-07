@@ -11,7 +11,7 @@ import {
   updateDeliveryState,
 } from "../db/deliveryRepo";
 import { getSubscriberById } from "../db/subscriberRepo";
-import { sendWebhook } from "../http/client";
+import { sendWebhookGuarded } from "../http/guardedClient";
 import { buildSignedHeaders } from "../security/hmac";
 import { log } from "../logging";
 import { inc, observeDeliveryStatus } from "../metrics/counters";
@@ -81,7 +81,7 @@ export async function runDeliveryOnce(
   }
 
   const headers = buildSignedHeaders(record.payload);
-  const httpRes = await sendWebhook({
+  const httpRes = await sendWebhookGuarded({
     url: record.targetUrl,
     method: "POST",
     headers,
