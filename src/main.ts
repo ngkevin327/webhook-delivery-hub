@@ -6,6 +6,7 @@
 import { loadConfig } from "./config";
 import { collectHealth, formatHealthReport } from "./health";
 import { log } from "./logging";
+import { startAdminServer } from "./server/adminHttp";
 import { DeliveryStatus } from "./types";
 
 const SERVICE_NAME = "reliable-webhooks";
@@ -29,6 +30,11 @@ async function mainAsync(): Promise<void> {
   });
   // eslint-disable-next-line no-console
   console.log(banner());
+  const admin = process.env.ADMIN_HTTP === "1";
+  if (admin) {
+    const handle = await startAdminServer();
+    log.info("admin_ready", { port: handle.port });
+  }
   try {
     const h = await collectHealth();
     // eslint-disable-next-line no-console
@@ -37,6 +43,9 @@ async function mainAsync(): Promise<void> {
     log.warn("health_check_failed", {
       message: e instanceof Error ? e.message : String(e),
     });
+  }
+  if (admin) {
+    return;
   }
   process.exit(0);
 }
