@@ -8,12 +8,14 @@ import {
   recordSuccess,
 } from "./circuitBreaker";
 import { sendWebhook } from "./client";
+import { inc } from "../metrics/counters";
 import { OutboundRequest, OutboundResponse } from "./types";
 
 export async function sendWebhookGuarded(
   req: OutboundRequest
 ): Promise<OutboundResponse> {
   if (!allowRequest(req.url)) {
+    inc("circuit_breaker_blocks", 1);
     return {
       statusCode: null,
       headers: {},

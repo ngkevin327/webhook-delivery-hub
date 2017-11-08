@@ -12,7 +12,8 @@ export type CounterName =
   | "rate_limit_checks"
   | "rate_limit_rejections"
   | "webhook_events_accepted"
-  | "webhook_events_rejected_oversize";
+  | "webhook_events_rejected_oversize"
+  | "circuit_breaker_blocks";
 
 const values: Record<CounterName, number> = {
   deliveries_attempted: 0,
@@ -25,6 +26,7 @@ const values: Record<CounterName, number> = {
   rate_limit_rejections: 0,
   webhook_events_accepted: 0,
   webhook_events_rejected_oversize: 0,
+  circuit_breaker_blocks: 0,
 };
 
 export function inc(name: CounterName, delta: number = 1): void {
@@ -55,6 +57,7 @@ export function formatPrometheusText(): string {
     "rate_limit_rejections",
     "webhook_events_accepted",
     "webhook_events_rejected_oversize",
+    "circuit_breaker_blocks",
   ];
   names.forEach((n) => {
     lines.push(`# TYPE ${n} counter`);
