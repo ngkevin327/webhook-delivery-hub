@@ -11,8 +11,6 @@ import { clampOutboundTimeoutMs } from "./outboundTimeout";
 import { OutboundRequest, OutboundResponse } from "./types";
 import { truncateBody } from "./types";
 
-const MAX_RESPONSE_CAPTURE = 4096;
-
 function normalizeHeaders(
   raw: http.IncomingHttpHeaders
 ): Record<string, string> {
@@ -60,6 +58,7 @@ export function sendWebhook(
     const lib = isHttps ? https : http;
 
     const cfg = getConfig();
+    const responseCap = cfg.outboundResponseBodyMaxBytes;
     const headers: http.OutgoingHttpHeaders = {
       ...req.headers,
       "Content-Length": Buffer.byteLength(req.body, "utf8"),
@@ -87,7 +86,7 @@ export function sendWebhook(
       res.on("data", (c: Buffer) => {
         chunks.push(c);
         const total = Buffer.concat(chunks);
-        if (total.length > MAX_RESPONSE_CAPTURE * 2) {
+        if (total.length > responseCap * 2) {
           res.destroy();
         }
       });
@@ -97,7 +96,7 @@ export function sendWebhook(
         finish({
           statusCode: res.statusCode || null,
           headers: normalizeHeaders(res.headers),
-          bodySnippet: truncateBody(text, MAX_RESPONSE_CAPTURE),
+          bodySnippet: truncateBody(text, responseCap),
           bytesSent: Buffer.byteLength(req.body, "utf8"),
           elapsedMs: Date.now() - started,
           errorMessage: null,

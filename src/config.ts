@@ -83,6 +83,10 @@ export interface AppConfig {
    * Incoming/outgoing HTTP header used for request correlation ids (lowercase token).
    */
   readonly httpRequestIdHeader: string;
+  /**
+   * Max bytes retained from each outbound webhook HTTP response body (snippets and logs).
+   */
+  readonly outboundResponseBodyMaxBytes: number;
 }
 
 function readEnv(name: string): string | undefined {
@@ -272,6 +276,17 @@ export function loadConfig(): AppConfig {
     throw new Error("HTTP_REQUEST_ID_HEADER invalid");
   }
 
+  const outboundResponseBodyMaxBytes = readInt(
+    "OUTBOUND_RESPONSE_BODY_MAX_BYTES",
+    4096
+  );
+  if (
+    outboundResponseBodyMaxBytes < 256 ||
+    outboundResponseBodyMaxBytes > 65536
+  ) {
+    throw new Error("OUTBOUND_RESPONSE_BODY_MAX_BYTES out of supported range");
+  }
+
   return {
     nodeEnv,
     port,
@@ -305,6 +320,7 @@ export function loadConfig(): AppConfig {
     awsHttpTimeoutMs,
     sqsReceiveMaxMessages,
     httpRequestIdHeader,
+    outboundResponseBodyMaxBytes,
   };
 }
 
