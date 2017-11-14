@@ -94,6 +94,7 @@ export async function listDueDeliveries(
     FROM deliveries d
     JOIN subscribers s ON s.id = d.subscriber_id
     WHERE d.status IN ('pending', 'failed_retryable', 'in_flight')
+      AND s.disabled = false
       AND (d.next_attempt_at IS NULL OR d.next_attempt_at <= NOW())
     ORDER BY d.next_attempt_at ASC NULLS LAST
     LIMIT $1
