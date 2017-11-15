@@ -47,7 +47,7 @@ export function startAdminServer(
   portOverride?: number
 ): Promise<AdminServerHandle> {
   const cfg = getConfig();
-  const port = portOverride ?? cfg.port;
+  const port = portOverride !== undefined ? portOverride : cfg.port;
 
   const server = http.createServer((req, res) => {
     if (!req.url || !req.method) {

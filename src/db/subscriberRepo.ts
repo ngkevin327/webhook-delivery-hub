@@ -4,7 +4,7 @@
 
 import { query } from "./pool";
 import { randomUuid } from "./uuid";
-import { newSubscriberId, type SubscriberId } from "../types/delivery";
+import { newSubscriberId, SubscriberId } from "../types/delivery";
 
 export interface SubscriberRow {
   id: SubscriberId;

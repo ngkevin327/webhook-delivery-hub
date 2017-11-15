@@ -7,7 +7,7 @@ import * as https from "https";
 import { URL } from "url";
 import { getConfig } from "../config";
 import { log } from "../logging";
-import type { OutboundRequest, OutboundResponse } from "./types";
+import { OutboundRequest, OutboundResponse } from "./types";
 import { truncateBody } from "./types";
 
 const MAX_RESPONSE_CAPTURE = 4096;

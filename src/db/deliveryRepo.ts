@@ -5,12 +5,12 @@
 import { query } from "./pool";
 import { randomUuid } from "./uuid";
 import {
+  DeliveryId,
+  DeliveryRecord,
   DeliveryStatus,
   newDeliveryId,
   newSubscriberId,
-  type DeliveryId,
-  type DeliveryRecord,
-  type SubscriberId,
+  SubscriberId,
 } from "../types/delivery";
 
 export interface InsertDeliveryInput {

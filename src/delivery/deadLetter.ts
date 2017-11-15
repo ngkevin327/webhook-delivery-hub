@@ -5,7 +5,7 @@
 import { randomBytes } from "crypto";
 import { query } from "../db/pool";
 import { log } from "../logging";
-import type { DeliveryId } from "../types/delivery";
+import { DeliveryId } from "../types/delivery";
 
 export interface DeadLetterRow {
   id: string;

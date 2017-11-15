@@ -36,11 +36,11 @@ export function isTerminalStatus(s: DeliveryStatus): boolean {
   );
 }
 
-export function assertDeliveryRecord(x: unknown): asserts x is DeliveryRecord {
+export function assertDeliveryRecord(x: any): void {
   if (typeof x !== "object" || x === null) {
     throw new Error("DeliveryRecord expected");
   }
-  const o = x as Record<string, unknown>;
+  const o = x as Record<string, any>;
   if (typeof o.id !== "string" || typeof o.subscriberId !== "string") {
     throw new Error("DeliveryRecord id fields invalid");
   }

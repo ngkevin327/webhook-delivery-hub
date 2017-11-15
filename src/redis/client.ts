@@ -6,9 +6,9 @@ import Redis from "ioredis";
 import { getConfig } from "../config";
 import { log } from "../logging";
 
-let shared: Redis | null = null;
+let shared: any = null;
 
-export function getRedis(): Redis {
+export function getRedis(): any {
   if (shared === null) {
     const url = getConfig().redisUrl;
     shared = new Redis(url, {

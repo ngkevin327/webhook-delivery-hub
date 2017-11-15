@@ -41,11 +41,12 @@ export function nextAttemptAt(
   attempt: number,
   overrides?: Partial<BackoffOptions>
 ): Date {
+  const o = overrides || {};
   const delay = computeDelayMs({
-    baseMs: overrides?.baseMs ?? DEFAULT_BASE_MS,
-    factor: overrides?.factor ?? DEFAULT_FACTOR,
-    maxMs: overrides?.maxMs ?? DEFAULT_MAX_MS,
-    jitterRatio: overrides?.jitterRatio ?? DEFAULT_JITTER,
+    baseMs: o.baseMs !== undefined ? o.baseMs : DEFAULT_BASE_MS,
+    factor: o.factor !== undefined ? o.factor : DEFAULT_FACTOR,
+    maxMs: o.maxMs !== undefined ? o.maxMs : DEFAULT_MAX_MS,
+    jitterRatio: o.jitterRatio !== undefined ? o.jitterRatio : DEFAULT_JITTER,
     attempt,
   });
   return new Date(Date.now() + delay);

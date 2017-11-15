@@ -73,7 +73,10 @@ export function verifySignature(input: VerifyInput): boolean {
   if (Number.isNaN(ts)) {
     return false;
   }
-  const now = input.nowSec ?? Math.floor(Date.now() / 1000);
+  const now =
+    input.nowSec !== undefined
+      ? input.nowSec
+      : Math.floor(Date.now() / 1000);
   if (Math.abs(now - ts) > MAX_CLOCK_SKEW_SEC) {
     return false;
   }
@@ -106,9 +109,13 @@ export function extractSignatureFromHeaders(
     lower[k.toLowerCase()] = headers[k];
   });
   const sigRaw =
-    lower["x-webhook-signature"] ?? lower[HEADER_SIGNATURE.toLowerCase()];
+    lower["x-webhook-signature"] !== undefined
+      ? lower["x-webhook-signature"]
+      : lower[HEADER_SIGNATURE.toLowerCase()];
   const tsRaw =
-    lower["x-webhook-timestamp"] ?? lower[HEADER_TIMESTAMP.toLowerCase()];
+    lower["x-webhook-timestamp"] !== undefined
+      ? lower["x-webhook-timestamp"]
+      : lower[HEADER_TIMESTAMP.toLowerCase()];
   const signature = Array.isArray(sigRaw) ? sigRaw[0] : sigRaw;
   const timestamp = Array.isArray(tsRaw) ? tsRaw[0] : tsRaw;
   return { signature, timestamp };

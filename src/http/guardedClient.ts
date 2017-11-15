@@ -8,7 +8,7 @@ import {
   recordSuccess,
 } from "./circuitBreaker";
 import { sendWebhook } from "./client";
-import type { OutboundRequest, OutboundResponse } from "./types";
+import { OutboundRequest, OutboundResponse } from "./types";
 
 export async function sendWebhookGuarded(
   req: OutboundRequest

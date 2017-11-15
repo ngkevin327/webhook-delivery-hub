@@ -3,7 +3,7 @@
  */
 
 import { DeliveryStatus, classifyHttpOutcome } from "../types/delivery";
-import type { DeliveryRecord } from "../types/delivery";
+import { DeliveryRecord } from "../types/delivery";
 import { nextAttemptAt } from "./backoff";
 
 export interface DispatchOutcome {

@@ -38,7 +38,7 @@ export async function withClient<T>(
 
 export async function query(
   text: string,
-  params?: unknown[]
+  params?: any[]
 ): Promise<QueryResult> {
   const p = getPool();
   return p.query(text, params);

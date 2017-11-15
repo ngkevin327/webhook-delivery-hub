@@ -4,7 +4,7 @@
  */
 
 import { getRedis } from "../redis/client";
-import type { SubscriberId } from "../types";
+import { SubscriberId } from "../types";
 
 export interface RateLimitResult {
   allowed: boolean;

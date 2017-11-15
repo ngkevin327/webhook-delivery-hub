@@ -16,7 +16,7 @@ import { buildSignedHeaders } from "../security/hmac";
 import { log } from "../logging";
 import { inc, observeDeliveryStatus } from "../metrics/counters";
 import { reserveSlidingWindow } from "../rateLimit/slidingWindow";
-import type { DeliveryId } from "../types/delivery";
+import { DeliveryId } from "../types/delivery";
 import { DeliveryStatus } from "../types/delivery";
 
 const WINDOW_MS = 60 * 1000;

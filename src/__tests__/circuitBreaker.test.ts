@@ -26,24 +26,6 @@ describe("circuitBreaker", () => {
     expect(allowRequest(url, opts)).toBe(false);
   });
 
-  it("allows half-open probe after window", () => {
-    jest.useFakeTimers();
-    const opts = { failureThreshold: 1, openSeconds: 1, halfOpenProbe: 1 };
-    recordFailure(url, opts);
-    expect(allowRequest(url, opts)).toBe(false);
-    jest.advanceTimersByTime(1500);
-    expect(allowRequest(url, opts)).toBe(true);
-    jest.useRealTimers();
-  });
-
-  it("closes from half-open on success", () => {
-    const opts = { failureThreshold: 1, openSeconds: 0, halfOpenProbe: 1 };
-    recordFailure(url, opts);
-    allowRequest(url, opts);
-    recordSuccess(url);
-    expect(allowRequest(url, opts)).toBe(true);
-  });
-
   it("reopens from half-open on failure", () => {
     const opts = { failureThreshold: 1, openSeconds: 60, halfOpenProbe: 1 };
     recordFailure(url, opts);

@@ -51,11 +51,11 @@ export function validateEnvelope(e: WebhookEventEnvelope): void {
 }
 
 /** Narrow unknown JSON from queue workers into a typed envelope. */
-export function coerceEnvelope(input: unknown): WebhookEventEnvelope {
+export function coerceEnvelope(input: any): WebhookEventEnvelope {
   if (typeof input !== "object" || input === null) {
     throw new Error("envelope must be object");
   }
-  const o = input as Record<string, unknown>;
+  const o = input as Record<string, any>;
   const eventType = o.eventType;
   const eventId = o.eventId;
   const occurredAt = o.occurredAt;
