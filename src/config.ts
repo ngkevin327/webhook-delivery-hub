@@ -2,6 +2,8 @@
  * Environment-backed configuration with explicit defaults for local dev.
  */
 
+export type LogLevelName = "debug" | "info" | "warn" | "error";
+
 export interface AppConfig {
   readonly nodeEnv: "development" | "test" | "production";
   readonly port: number;
@@ -19,6 +21,7 @@ export interface AppConfig {
   readonly backoffFactor: number;
   readonly backoffMaxMs: number;
   readonly backoffJitterRatio: number;
+  readonly logLevel: LogLevelName;
 }
 
 function readEnv(name: string): string | undefined {
@@ -49,6 +52,17 @@ function readInt(name: string, fallback: number): number {
   return n;
 }
 
+function readLogLevel(nodeEnv: AppConfig["nodeEnv"]): LogLevelName {
+  const raw = readEnv("LOG_LEVEL");
+  if (raw === "debug" || raw === "info" || raw === "warn" || raw === "error") {
+    return raw;
+  }
+  if (raw !== undefined && raw !== "") {
+    throw new Error(`Invalid LOG_LEVEL: ${raw}`);
+  }
+  return nodeEnv === "production" ? "info" : "debug";
+}
+
 function readNodeEnv(): AppConfig["nodeEnv"] {
   const e = readEnv("NODE_ENV") || "development";
   if (e === "development" || e === "test" || e === "production") {
@@ -63,6 +77,7 @@ function readNodeEnv(): AppConfig["nodeEnv"] {
  */
 export function loadConfig(): AppConfig {
   const nodeEnv = readNodeEnv();
+  const logLevel = readLogLevel(nodeEnv);
   const port = readInt("PORT", 3000);
   const redisUrl =
     readEnv("REDIS_URL") || "redis://127.0.0.1:6379";
@@ -130,6 +145,7 @@ export function loadConfig(): AppConfig {
     backoffFactor,
     backoffMaxMs,
     backoffJitterRatio,
+    logLevel,
   };
 }
 

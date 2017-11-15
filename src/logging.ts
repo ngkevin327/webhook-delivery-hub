@@ -2,9 +2,9 @@
  * Minimal structured logging without external deps (Node 8 compatible).
  */
 
-import { getConfig } from "./config";
+import { getConfig, LogLevelName } from "./config";
 
-export type LogLevel = "debug" | "info" | "warn" | "error";
+export type LogLevel = LogLevelName;
 
 const LEVEL_ORDER: Record<LogLevel, number> = {
   debug: 10,
@@ -15,8 +15,7 @@ const LEVEL_ORDER: Record<LogLevel, number> = {
 
 function minLevel(): LogLevel {
   try {
-    const env = getConfig().nodeEnv;
-    return env === "production" ? "info" : "debug";
+    return getConfig().logLevel;
   } catch {
     return "debug";
   }
@@ -39,6 +38,22 @@ function formatLine(
   const base = { ts, level, msg };
   const merged = fields ? { ...base, ...fields } : base;
   return JSON.stringify(merged);
+}
+
+export function currentMinLogLevel(): LogLevel {
+  return minLevel();
+}
+
+export function isLevelEnabled(candidate: LogLevel): boolean {
+  return LEVEL_ORDER[candidate] >= LEVEL_ORDER[minLevel()];
+}
+
+export function describeLogThreshold(): string {
+  try {
+    return `min=${minLevel()}`;
+  } catch {
+    return "min=debug";
+  }
 }
 
 export const log = {
