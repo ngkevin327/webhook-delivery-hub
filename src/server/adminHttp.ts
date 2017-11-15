@@ -4,6 +4,7 @@
 
 import * as http from "http";
 import { URL } from "url";
+import { handleGetV1DeadLetters } from "../api/deadLettersList";
 import { handleGetV1Deliveries } from "../api/deliveriesList";
 import { handlePostV1Events } from "../api/eventIngress";
 import { getConfig } from "../config";
@@ -96,8 +97,15 @@ export function startAdminServer(
           "/health",
           "/metrics",
           "GET /v1/deliveries",
+          "GET /v1/dead-letters",
           "POST /v1/events",
         ],
+      });
+      return;
+    }
+    if (req.method === "GET" && url.pathname === "/v1/dead-letters") {
+      handleGetV1DeadLetters(req, res, url.search).catch((e: Error) => {
+        sendJson(res, 500, { error: e.message });
       });
       return;
     }

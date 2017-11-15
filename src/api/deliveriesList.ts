@@ -3,6 +3,7 @@
  */
 
 import * as http from "http";
+import * as querystring from "querystring";
 import {
   countDeliveriesTotal,
   listRecentDeliverySummaries,
@@ -20,15 +21,28 @@ export function parseDeliveriesLimitParam(raw: string | null): number {
   return n;
 }
 
+function firstQueryParam(
+  v: string | string[] | undefined
+): string | undefined {
+  if (v === undefined) {
+    return undefined;
+  }
+  return Array.isArray(v) ? v[0] : v;
+}
+
 export async function handleGetV1Deliveries(
-  req: http.IncomingMessage,
+  _req: http.IncomingMessage,
   res: http.ServerResponse,
   search: string
 ): Promise<void> {
-  const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+  const qs = search.startsWith("?") ? search.slice(1) : search;
+  const params = querystring.parse(qs);
+  const limitRaw = firstQueryParam(params.limit);
+  const limitParam =
+    limitRaw === undefined ? null : String(limitRaw);
   let limit: number;
   try {
-    limit = parseDeliveriesLimitParam(params.get("limit"));
+    limit = parseDeliveriesLimitParam(limitParam);
   } catch {
     sendJson(res, 400, { error: "invalid_limit" });
     return;
