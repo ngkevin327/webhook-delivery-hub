@@ -126,6 +126,74 @@ export async function updateDeliveryState(
   ]);
 }
 
+export interface DeliverySummaryRow {
+  id: string;
+  subscriberId: string;
+  subscriberName: string;
+  eventType: string;
+  eventId: string;
+  status: string;
+  attemptCount: number;
+  updatedAt: string;
+}
+
+export async function listRecentDeliverySummaries(
+  limit: number
+): Promise<DeliverySummaryRow[]> {
+  if (limit < 1 || limit > 200) {
+    throw new Error("listRecentDeliverySummaries limit out of range");
+  }
+  const sql = `
+    SELECT d.id,
+           d.subscriber_id AS "subscriberId",
+           s.name AS "subscriberName",
+           d.event_type AS "eventType",
+           d.event_id AS "eventId",
+           d.status,
+           d.attempt_count AS "attemptCount",
+           d.updated_at AS "updatedAt"
+    FROM deliveries d
+    JOIN subscribers s ON s.id = d.subscriber_id
+    ORDER BY d.updated_at DESC
+    LIMIT $1
+  `;
+  const res = await query(sql, [limit]);
+  return res.rows.map((row) => {
+    const r = row as Record<string, unknown>;
+    return {
+      id: String(r.id),
+      subscriberId: String(r.subscriberId),
+      subscriberName: String(r.subscriberName),
+      eventType: String(r.eventType),
+      eventId: String(r.eventId),
+      status: String(r.status),
+      attemptCount: Number(r.attemptCount),
+      updatedAt:
+        r.updatedAt instanceof Date
+          ? r.updatedAt.toISOString()
+          : String(r.updatedAt),
+    };
+  });
+}
+
+export async function countDeliveriesByStatus(
+  status: string
+): Promise<number> {
+  const sql = `
+    SELECT COUNT(*)::int AS c
+    FROM deliveries
+    WHERE status = $1
+  `;
+  const res = await query(sql, [status]);
+  return res.rows[0].c as number;
+}
+
+export async function countDeliveriesTotal(): Promise<number> {
+  const sql = `SELECT COUNT(*)::int AS c FROM deliveries`;
+  const res = await query(sql);
+  return res.rows[0].c as number;
+}
+
 export async function markInFlight(id: DeliveryId): Promise<boolean> {
   const sql = `
     UPDATE deliveries
