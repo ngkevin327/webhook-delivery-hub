@@ -35,7 +35,7 @@ export function getPool(): Pool {
     pool = new Pool({
       connectionString: conn,
       max: cfg.databasePoolMax,
-      idleTimeoutMillis: 30000,
+      idleTimeoutMillis: cfg.pgPoolIdleTimeoutMs,
       connectionTimeoutMillis: cfg.pgConnectionTimeoutMs,
     });
     pool.on("error", (err: Error) => {

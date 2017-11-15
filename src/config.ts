@@ -68,6 +68,10 @@ export interface AppConfig {
    */
   readonly pgConnectionTimeoutMs: number;
   /**
+   * Idle time before pg pool closes an unused client connection (ms).
+   */
+  readonly pgPoolIdleTimeoutMs: number;
+  /**
    * Upper bound for admin API `?limit=` query parameters (deliveries and dead letters).
    */
   readonly adminListLimitMax: number;
@@ -254,6 +258,11 @@ export function loadConfig(): AppConfig {
     throw new Error("PG_CONNECT_TIMEOUT_MS out of supported range");
   }
 
+  const pgPoolIdleTimeoutMs = readInt("PG_POOL_IDLE_TIMEOUT_MS", 30_000);
+  if (pgPoolIdleTimeoutMs < 5000 || pgPoolIdleTimeoutMs > 600000) {
+    throw new Error("PG_POOL_IDLE_TIMEOUT_MS out of supported range");
+  }
+
   const adminListLimitMax = readInt("ADMIN_LIST_LIMIT_MAX", 100);
   if (adminListLimitMax < 10 || adminListLimitMax > 500) {
     throw new Error("ADMIN_LIST_LIMIT_MAX out of supported range");
@@ -316,6 +325,7 @@ export function loadConfig(): AppConfig {
     drainDueBatchLimit,
     redisConnectTimeoutMs,
     pgConnectionTimeoutMs,
+    pgPoolIdleTimeoutMs,
     adminListLimitMax,
     awsHttpTimeoutMs,
     sqsReceiveMaxMessages,
