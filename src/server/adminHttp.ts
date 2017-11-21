@@ -8,6 +8,11 @@ import { handlePostV1Events } from "../api/eventIngress";
 import { getConfig } from "../config";
 import { collectHealth, formatHealthReport } from "../health";
 import {
+  attachRequestIdHeader,
+  getOrCreateRequestId,
+  summarizeIncoming,
+} from "../http/requestId";
+import {
   formatPrometheusText,
   snapshotJson,
 } from "../metrics/counters";
@@ -51,6 +56,12 @@ export function startAdminServer(
   const port = portOverride !== undefined ? portOverride : cfg.port;
 
   const server = http.createServer((req, res) => {
+    const rid = getOrCreateRequestId(req);
+    attachRequestIdHeader(res, rid);
+    log.info("http_request", {
+      rid,
+      line: summarizeIncoming(req),
+    });
     if (!req.url || !req.method) {
       sendJson(res, 400, { error: "bad_request" });
       return;
