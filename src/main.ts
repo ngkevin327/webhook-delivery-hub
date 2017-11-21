@@ -6,6 +6,10 @@
 import { loadConfig } from "./config";
 import { collectHealth, formatHealthReport } from "./health";
 import { log } from "./logging";
+import {
+  installSignalHandlers,
+  onShutdown,
+} from "./shutdown/handler";
 import { startAdminServer } from "./server/adminHttp";
 import { DeliveryStatus } from "./types";
 
@@ -22,6 +26,7 @@ function banner(): string {
 }
 
 async function mainAsync(): Promise<void> {
+  installSignalHandlers();
   const cfg = loadConfig();
   log.info("boot", {
     nodeEnv: cfg.nodeEnv,
@@ -34,6 +39,7 @@ async function mainAsync(): Promise<void> {
   if (admin) {
     const handle = await startAdminServer();
     log.info("admin_ready", { port: handle.port });
+    onShutdown(() => handle.close());
   }
   try {
     const h = await collectHealth();
