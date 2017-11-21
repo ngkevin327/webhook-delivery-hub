@@ -4,6 +4,7 @@
 
 import * as http from "http";
 import { URL } from "url";
+import { handlePostV1Events } from "../api/eventIngress";
 import { getConfig } from "../config";
 import { collectHealth, formatHealthReport } from "../health";
 import {
@@ -79,7 +80,13 @@ export function startAdminServer(
     if (req.method === "GET" && url.pathname === "/") {
       sendJson(res, 200, {
         service: "reliable-webhooks",
-        endpoints: ["/health", "/metrics"],
+        endpoints: ["/health", "/metrics", "POST /v1/events"],
+      });
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/v1/events") {
+      handlePostV1Events(req, res).catch((e: Error) => {
+        sendJson(res, 500, { error: e.message });
       });
       return;
     }
