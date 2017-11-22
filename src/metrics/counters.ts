@@ -10,7 +10,8 @@ export type CounterName =
   | "deliveries_rate_limited"
   | "http_errors"
   | "rate_limit_checks"
-  | "rate_limit_rejections";
+  | "rate_limit_rejections"
+  | "webhook_events_accepted";
 
 const values: Record<CounterName, number> = {
   deliveries_attempted: 0,
@@ -21,6 +22,7 @@ const values: Record<CounterName, number> = {
   http_errors: 0,
   rate_limit_checks: 0,
   rate_limit_rejections: 0,
+  webhook_events_accepted: 0,
 };
 
 export function inc(name: CounterName, delta: number = 1): void {
@@ -49,6 +51,7 @@ export function formatPrometheusText(): string {
     "http_errors",
     "rate_limit_checks",
     "rate_limit_rejections",
+    "webhook_events_accepted",
   ];
   names.forEach((n) => {
     lines.push(`# TYPE ${n} counter`);
@@ -126,5 +129,21 @@ export function exportCountersSubset(
     out[k] = values[k];
   });
   return out;
+}
+
+/** Called when POST /v1/events persisted a new delivery row. */
+export function recordWebhookEventAccepted(): void {
+  inc("webhook_events_accepted", 1);
+}
+
+/**
+ * Human-readable line for logs when correlating ingress volume with queue depth.
+ */
+export function describeIngestCounters(): string {
+  const n = getCounter("webhook_events_accepted");
+  if (n === 0) {
+    return "ingest: no events accepted yet";
+  }
+  return `ingest: accepted_events=${n}`;
 }
 

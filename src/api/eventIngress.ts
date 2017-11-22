@@ -7,6 +7,7 @@ import { insertDelivery } from "../db/deliveryRepo";
 import { getSubscriberById } from "../db/subscriberRepo";
 import { readJsonBody } from "../http/readJsonBody";
 import { log } from "../logging";
+import { recordWebhookEventAccepted } from "../metrics/counters";
 import { newSubscriberId, SubscriberId } from "../types/delivery";
 import {
   validateEnvelope,
@@ -83,6 +84,7 @@ export async function handlePostV1Events(
       payload: envelope.payloadJson,
       contentType: "application/json",
     });
+    recordWebhookEventAccepted();
     log.info("ingest_enqueued", {
       deliveryId,
       subscriberId: body.subscriberId,
