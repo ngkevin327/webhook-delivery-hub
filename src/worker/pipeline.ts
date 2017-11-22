@@ -5,6 +5,7 @@
 import { getConfig } from "../config";
 import { recordDeadLetter } from "../delivery/deadLetter";
 import { applyDispatchOutcome } from "../delivery/scheduler";
+import { recordDeliveryAttempt } from "../db/attemptLog";
 import {
   findDeliveryById,
   markInFlight,
@@ -88,6 +89,23 @@ export async function runDeliveryOnce(
     body: record.payload,
     timeoutMs: getConfig().defaultTimeoutMs,
   });
+
+  const attemptNo = record.attemptCount + 1;
+  try {
+    await recordDeliveryAttempt({
+      deliveryId: id,
+      attemptNumber: attemptNo,
+      httpStatus: httpRes.statusCode,
+      errorMessage: httpRes.errorMessage,
+      durationMs: httpRes.elapsedMs,
+      bytesSent: httpRes.bytesSent,
+    });
+  } catch (e) {
+    log.warn("attempt_log_failed", {
+      deliveryId: id,
+      message: e instanceof Error ? e.message : String(e),
+    });
+  }
 
   const dispatch = applyDispatchOutcome(
     record,
