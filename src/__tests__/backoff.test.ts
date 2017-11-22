@@ -1,4 +1,12 @@
-import { computeDelayMs, nextAttemptAt, describeBackoffPlan } from "../delivery/backoff";
+import {
+  computeDelayMs,
+  nextAttemptAt,
+  nextAttemptAtFromConfig,
+  describeBackoffPlan,
+  formatBackoffSummary,
+  snapshotBackoffFromConfig,
+} from "../delivery/backoff";
+import { loadConfig, resetConfigCacheForTests } from "../config";
 
 describe("computeDelayMs", () => {
   it("increases with attempt index", () => {
@@ -75,5 +83,34 @@ describe("describeBackoffPlan", () => {
     const text = describeBackoffPlan(4);
     expect(text).toContain("attempt 1");
     expect(text).toContain("attempt 4");
+  });
+});
+
+describe("nextAttemptAtFromConfig", () => {
+  afterEach(() => {
+    resetConfigCacheForTests();
+    delete process.env.BACKOFF_BASE_MS;
+    delete process.env.BACKOFF_FACTOR_X100;
+    delete process.env.BACKOFF_MAX_MS;
+    delete process.env.BACKOFF_JITTER_PCT;
+  });
+
+  it("honors BACKOFF_BASE_MS", () => {
+    process.env.BACKOFF_BASE_MS = "5000";
+    process.env.NODE_ENV = "test";
+    loadConfig();
+    const t = nextAttemptAtFromConfig(0);
+    expect(t.getTime()).toBeGreaterThan(Date.now() + 3000);
+  });
+
+  it("snapshot formats summary", () => {
+    process.env.NODE_ENV = "test";
+    loadConfig();
+    const s = snapshotBackoffFromConfig();
+    const line = formatBackoffSummary(s);
+    expect(line).toContain("base=");
+    expect(line).toContain("factor=");
+    expect(line).toContain("jitter=");
+    expect(line).toContain("max=");
   });
 });

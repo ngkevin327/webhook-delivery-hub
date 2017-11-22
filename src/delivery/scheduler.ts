@@ -4,7 +4,7 @@
 
 import { DeliveryStatus, classifyHttpOutcome } from "../types/delivery";
 import { DeliveryRecord } from "../types/delivery";
-import { nextAttemptAt } from "./backoff";
+import { nextAttemptAtFromConfig } from "./backoff";
 
 export interface DispatchOutcome {
   httpStatus: number | null;
@@ -55,7 +55,7 @@ export function applyDispatchOutcome(
     };
   }
 
-  const when = nextAttemptAt(attempts - 1);
+  const when = nextAttemptAtFromConfig(attempts - 1);
   return {
     ...record,
     status: DeliveryStatus.FailedRetryable,

@@ -2,6 +2,8 @@
  * Exponential backoff with jitter for retry scheduling.
  */
 
+import { getConfig } from "../config";
+
 export interface BackoffOptions {
   baseMs: number;
   factor: number;
@@ -50,6 +52,45 @@ export function nextAttemptAt(
     attempt,
   });
   return new Date(Date.now() + delay);
+}
+
+/**
+ * Uses BACKOFF_* environment values from {@link getConfig}.
+ */
+export function nextAttemptAtFromConfig(attempt: number): Date {
+  const c = getConfig();
+  return nextAttemptAt(attempt, {
+    baseMs: c.backoffBaseMs,
+    factor: c.backoffFactor,
+    maxMs: c.backoffMaxMs,
+    jitterRatio: c.backoffJitterRatio,
+  });
+}
+
+export interface BackoffConfigSnapshot {
+  baseMs: number;
+  factor: number;
+  maxMs: number;
+  jitterRatio: number;
+}
+
+export function snapshotBackoffFromConfig(): BackoffConfigSnapshot {
+  const c = getConfig();
+  return {
+    baseMs: c.backoffBaseMs,
+    factor: c.backoffFactor,
+    maxMs: c.backoffMaxMs,
+    jitterRatio: c.backoffJitterRatio,
+  };
+}
+
+export function formatBackoffSummary(s: BackoffConfigSnapshot): string {
+  return [
+    `base=${s.baseMs}ms`,
+    `factor=${s.factor}`,
+    `max=${s.maxMs}ms`,
+    `jitter=${Math.round(s.jitterRatio * 100)}pct`,
+  ].join(" ");
 }
 
 export function describeBackoffPlan(maxAttempts: number): string {

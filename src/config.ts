@@ -15,6 +15,10 @@ export interface AppConfig {
   readonly defaultTimeoutMs: number;
   readonly httpUserAgent: string;
   readonly maxDeliveryAttempts: number;
+  readonly backoffBaseMs: number;
+  readonly backoffFactor: number;
+  readonly backoffMaxMs: number;
+  readonly backoffJitterRatio: number;
 }
 
 function readEnv(name: string): string | undefined {
@@ -79,6 +83,10 @@ export function loadConfig(): AppConfig {
     readEnv("HTTP_USER_AGENT") ||
     "reliable-webhooks/0.1 (+https://github.com/local/reliable-webhooks)";
   const maxDeliveryAttempts = readInt("MAX_DELIVERY_ATTEMPTS", 8);
+  const backoffBaseMs = readInt("BACKOFF_BASE_MS", 2000);
+  const backoffFactor = readInt("BACKOFF_FACTOR_X100", 200) / 100;
+  const backoffMaxMs = readInt("BACKOFF_MAX_MS", 900000);
+  const backoffJitterRatio = readInt("BACKOFF_JITTER_PCT", 20) / 100;
 
   if (maxConcurrentDeliveries > 500) {
     throw new Error("MAX_CONCURRENT_DELIVERIES unreasonably high");
@@ -88,6 +96,21 @@ export function loadConfig(): AppConfig {
   }
   if (maxDeliveryAttempts < 1 || maxDeliveryAttempts > 50) {
     throw new Error("MAX_DELIVERY_ATTEMPTS out of supported range");
+  }
+  if (backoffBaseMs < 500 || backoffBaseMs > 600000) {
+    throw new Error("BACKOFF_BASE_MS out of supported range");
+  }
+  if (backoffFactor < 1.1 || backoffFactor > 10) {
+    throw new Error("BACKOFF_FACTOR_X100 out of supported range");
+  }
+  if (backoffMaxMs < backoffBaseMs || backoffMaxMs > 3600000) {
+    throw new Error("BACKOFF_MAX_MS out of supported range");
+  }
+  if (backoffJitterRatio < 0 || backoffJitterRatio > 0.5) {
+    throw new Error("BACKOFF_JITTER_PCT out of supported range");
+  }
+  if (Number.isNaN(backoffFactor)) {
+    throw new Error("BACKOFF_FACTOR_X100 produced NaN");
   }
 
   return {
@@ -103,6 +126,10 @@ export function loadConfig(): AppConfig {
     defaultTimeoutMs,
     httpUserAgent,
     maxDeliveryAttempts,
+    backoffBaseMs,
+    backoffFactor,
+    backoffMaxMs,
+    backoffJitterRatio,
   };
 }
 
