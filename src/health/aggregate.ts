@@ -9,6 +9,22 @@ import { query } from "../db/pool";
 import { getConfig } from "../config";
 import type { HealthReport } from "./types";
 
+/**
+ * Reads SERVICE_VERSION for health output. Ignores empty or oversized values
+ * so a mis-set deploy env cannot spam multi-line /health responses.
+ */
+function readServiceVersion(): string | null {
+  const raw = process.env.SERVICE_VERSION;
+  if (raw === undefined || raw === "") {
+    return null;
+  }
+  const trimmed = raw.trim();
+  if (trimmed.length === 0 || trimmed.length > 120) {
+    return null;
+  }
+  return trimmed;
+}
+
 export async function probeRedis(): Promise<boolean> {
   return pingRedis();
 }
@@ -50,10 +66,12 @@ export async function buildHealthReport(): Promise<HealthReport> {
 
   const ok = redis && postgres;
   const awsSidecarOk = sns;
+  const serviceVersion = readServiceVersion();
 
   return {
     ok,
     awsSidecarOk,
+    serviceVersion,
     checks: {
       redis,
       postgres,

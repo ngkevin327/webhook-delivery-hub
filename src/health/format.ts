@@ -1,9 +1,14 @@
 import type { HealthReport } from "./types";
 
 export function formatHealthReport(r: HealthReport): string {
+  const versionLine =
+    r.serviceVersion === null
+      ? "version=unknown"
+      : `version=${r.serviceVersion}`;
   const lines = [
     `status=${r.ok ? "ok" : "degraded"}`,
     `aws_sidecar=${r.awsSidecarOk ? "ok" : "degraded"}`,
+    versionLine,
     `redis=${r.checks.redis}`,
     `postgres=${r.checks.postgres}`,
     `sns=${r.checks.sns}`,
@@ -18,5 +23,7 @@ export function shortHealthLine(r: HealthReport): string {
     r.checks.postgres ? "P" : "p",
     r.checks.sns ? "S" : "s",
   ];
-  return `health[${bits.join("")}] ok=${r.ok}`;
+  const ver =
+    r.serviceVersion === null ? "-" : r.serviceVersion.replace(/\s+/g, "_");
+  return `health[${bits.join("")}] v=${ver} ok=${r.ok}`;
 }
