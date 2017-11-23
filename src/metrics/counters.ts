@@ -8,7 +8,9 @@ export type CounterName =
   | "deliveries_retry_scheduled"
   | "deliveries_dead_lettered"
   | "deliveries_rate_limited"
-  | "http_errors";
+  | "http_errors"
+  | "rate_limit_checks"
+  | "rate_limit_rejections";
 
 const values: Record<CounterName, number> = {
   deliveries_attempted: 0,
@@ -17,6 +19,8 @@ const values: Record<CounterName, number> = {
   deliveries_dead_lettered: 0,
   deliveries_rate_limited: 0,
   http_errors: 0,
+  rate_limit_checks: 0,
+  rate_limit_rejections: 0,
 };
 
 export function inc(name: CounterName, delta: number = 1): void {
@@ -43,6 +47,8 @@ export function formatPrometheusText(): string {
     "deliveries_dead_lettered",
     "deliveries_rate_limited",
     "http_errors",
+    "rate_limit_checks",
+    "rate_limit_rejections",
   ];
   names.forEach((n) => {
     lines.push(`# TYPE ${n} counter`);
@@ -101,3 +107,24 @@ export function describeCountersHuman(): string {
   });
   return parts.join(", ");
 }
+
+export function describeRateLimitCounters(): string {
+  const c = getCounter("rate_limit_checks");
+  const r = getCounter("rate_limit_rejections");
+  if (c === 0) {
+    return "rate_limit: no checks yet";
+  }
+  const ratio = r / c;
+  return `rate_limit: checks=${c} rejections=${r} ratio=${ratio.toFixed(4)}`;
+}
+
+export function exportCountersSubset(
+  keys: CounterName[]
+): Record<string, number> {
+  const out: Record<string, number> = {};
+  keys.forEach((k) => {
+    out[k] = values[k];
+  });
+  return out;
+}
+

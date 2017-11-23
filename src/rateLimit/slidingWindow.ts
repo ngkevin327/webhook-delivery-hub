@@ -3,6 +3,7 @@
  * Uses Redis sorted sets with millisecond scores for cheap eviction.
  */
 
+import { getCounter, inc } from "../metrics/counters";
 import { getRedis } from "../redis/client";
 import { SubscriberId } from "../types";
 
@@ -34,6 +35,8 @@ export async function reserveSlidingWindow(
     throw new Error("maxRequests out of range");
   }
 
+  inc("rate_limit_checks", 1);
+
   const redis = getRedis();
   const key = keyForSubscriber(subscriberId);
   const now = Date.now();
@@ -42,6 +45,7 @@ export async function reserveSlidingWindow(
   await redis.zremrangebyscore(key, 0, windowStart);
   const current = await redis.zcard(key);
   if (current >= maxRequests) {
+    inc("rate_limit_rejections", 1);
     return {
       allowed: false,
       remaining: 0,
@@ -70,4 +74,21 @@ export async function resetSubscriberWindow(
 ): Promise<void> {
   const redis = getRedis();
   await redis.del(keyForSubscriber(subscriberId));
+}
+
+export function rateLimitRejectionRatio(): number {
+  const checks = getCounter("rate_limit_checks");
+  if (checks === 0) {
+    return 0;
+  }
+  return getCounter("rate_limit_rejections") / checks;
+}
+
+export function describeSlidingWindowMetrics(): string {
+  const ratio = rateLimitRejectionRatio();
+  const rej = getCounter("rate_limit_rejections");
+  const chk = getCounter("rate_limit_checks");
+  return `sliding_window checks=${chk} rejections=${rej} rejection_ratio=${ratio.toFixed(
+    6
+  )}`;
 }
