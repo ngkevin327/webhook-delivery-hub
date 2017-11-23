@@ -4,6 +4,7 @@
 
 import * as crypto from "crypto";
 import * as http from "http";
+import { URL } from "url";
 
 const HEADER_IN = "x-request-id";
 const HEADER_OUT = "x-request-id";

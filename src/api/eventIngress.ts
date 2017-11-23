@@ -10,7 +10,7 @@ import { log } from "../logging";
 import { newSubscriberId, SubscriberId } from "../types/delivery";
 import {
   validateEnvelope,
-  type WebhookEventEnvelope,
+  WebhookEventEnvelope,
 } from "../types/webhookEvent";
 
 const MAX_INGEST_BYTES = 256 * 1024;

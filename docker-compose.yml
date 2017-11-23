@@ -1,7 +1,17 @@
-version: "3.3"
+version: "3.8"
 
 # Local stack: API + Redis rate limiter + Postgres state.
 # Run: docker-compose up --build
+#
+# The API container enables ADMIN_HTTP so the process stays up and exposes
+# /health for Compose healthchecks. Tune BACKOFF_* to match staging curves.
+#
+# Postgres must become healthy before the API starts draining connections;
+# Redis starts eagerly because the client retries briefly on connect.
+
+networks:
+  default:
+    name: reliable-webhooks-net
 
 services:
   api:
@@ -10,6 +20,7 @@ services:
       - "3000:3000"
     environment:
       NODE_ENV: development
+      ADMIN_HTTP: "1"
       PORT: "3000"
       REDIS_URL: redis://redis:6379
       DATABASE_URL: postgres://webhook:webhook@postgres:5432/webhooks
@@ -17,15 +28,34 @@ services:
       WEBHOOK_SIGNING_SECRET: dev-compose-secret
       MAX_CONCURRENT_DELIVERIES: "10"
       DEFAULT_TIMEOUT_MS: "15000"
+      BACKOFF_BASE_MS: "2000"
+      BACKOFF_FACTOR_X100: "200"
+      BACKOFF_MAX_MS: "900000"
+      BACKOFF_JITTER_PCT: "20"
     depends_on:
-      - redis
-      - postgres
+      redis:
+        condition: service_started
+      postgres:
+        condition: service_healthy
     restart: on-failure
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "require('http').get('http://127.0.0.1:3000/health',function(r){process.exit(r.statusCode===200?0:1)}).on('error',function(){process.exit(1)})",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
 
   redis:
     image: redis:4-alpine
     ports:
       - "6379:6379"
+    restart: on-failure
 
   postgres:
     image: postgres:10-alpine
@@ -42,6 +72,35 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    restart: on-failure
 
 volumes:
   pgdata: {}
+
+# Optional: override ports with docker-compose.override.yml for host conflicts.
+# Optional: set SNS_TOPIC_ARN and AWS credentials when testing AWS integrations.
+#
+# Reference env knobs (uncomment in api.environment as needed):
+# MAX_DELIVERY_ATTEMPTS=8
+# MAX_CONCURRENT_DELIVERIES=20
+# HTTP_USER_AGENT=reliable-webhooks/0.1
+# SNS_TOPIC_ARN=
+# SQS_QUEUE_URL=
+# WEBHOOK_SIGNING_SECRET=
+# BACKOFF_BASE_MS=2000
+# BACKOFF_FACTOR_X100=200
+# BACKOFF_MAX_MS=900000
+# BACKOFF_JITTER_PCT=20
+#
+# For load tests, raise MAX_CONCURRENT_DELIVERIES cautiously; the worker uses a
+# Redis leader lock so only one replica drains at a time unless you partition
+# subscribers across processes manually.
+#
+# Rate limiting uses subscriber.rate_per_minute from Postgres; ensure migrations
+# ran before enqueueing deliveries through POST /v1/events.
+#
+# Troubleshooting:
+# - If api exits immediately, confirm ADMIN_HTTP=1 is set (default in this file).
+# - If healthcheck flaps, increase start_period or verify Redis DNS from api.
+# - If migrations fail, exec into postgres and inspect logs under pgdata volume.
+

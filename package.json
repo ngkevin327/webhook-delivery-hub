@@ -7,11 +7,30 @@
     "build": "tsc",
     "start": "node dist/main.js",
     "dev": "ts-node src/main.ts",
-    "test": "jest --coverage"
+    "test": "jest --coverage",
+    "compose:up": "docker-compose up --build",
+    "compose:down": "docker-compose down",
+    "compose:logs": "docker-compose logs -f api"
   },
   "engines": {
     "node": ">=8.0.0"
   },
+  "keywords": [
+    "webhooks",
+    "redis",
+    "postgres",
+    "sqs",
+    "retry",
+    "backoff"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://example.com/kevin/reliable-webhooks.git"
+  },
+  "bugs": {
+    "url": "https://example.com/kevin/reliable-webhooks/issues"
+  },
+  "license": "MIT",
   "dependencies": {
     "aws-sdk": "^2.100.0",
     "ioredis": "^3.2.2",
