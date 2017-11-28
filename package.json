@@ -10,7 +10,8 @@
     "test": "jest --coverage",
     "compose:up": "docker-compose up --build",
     "compose:down": "docker-compose down",
-    "compose:logs": "docker-compose logs -f api"
+    "compose:logs": "docker-compose logs -f api",
+    "job:drain": "node dist/jobs/drainOnceMain.js"
   },
   "engines": {
     "node": ">=8.0.0"
