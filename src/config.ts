@@ -22,6 +22,11 @@ export interface AppConfig {
   readonly backoffMaxMs: number;
   readonly backoffJitterRatio: number;
   readonly logLevel: LogLevelName;
+  /**
+   * Sliding-window length for per-subscriber delivery rate limiting (ms).
+   * Must stay within the same bounds enforced by `reserveSlidingWindow`.
+   */
+  readonly rateLimitWindowMs: number;
 }
 
 function readEnv(name: string): string | undefined {
@@ -128,6 +133,12 @@ export function loadConfig(): AppConfig {
     throw new Error("BACKOFF_FACTOR_X100 produced NaN");
   }
 
+  /* Keep aligned with reserveSlidingWindow() bounds (5s–1h). */
+  const rateLimitWindowMs = readInt("RATE_LIMIT_WINDOW_MS", 60_000);
+  if (rateLimitWindowMs < 5000 || rateLimitWindowMs > 3_600_000) {
+    throw new Error("RATE_LIMIT_WINDOW_MS out of supported range");
+  }
+
   return {
     nodeEnv,
     port,
@@ -146,6 +157,7 @@ export function loadConfig(): AppConfig {
     backoffMaxMs,
     backoffJitterRatio,
     logLevel,
+    rateLimitWindowMs,
   };
 }
 

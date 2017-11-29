@@ -1,5 +1,8 @@
 /**
  * Single-delivery execution pipeline (HTTP POST + state transitions).
+ *
+ * Rate limiting uses the configured sliding-window length so operators can
+ * widen the window during incidents without rebuilding the worker binary.
  */
 
 import { getConfig } from "../config";
@@ -19,8 +22,6 @@ import { inc, observeDeliveryStatus } from "../metrics/counters";
 import { reserveSlidingWindow } from "../rateLimit/slidingWindow";
 import { DeliveryId } from "../types/delivery";
 import { DeliveryStatus } from "../types/delivery";
-
-const WINDOW_MS = 60 * 1000;
 
 export interface PipelineResult {
   deliveryId: DeliveryId;
@@ -62,9 +63,11 @@ export async function runDeliveryOnce(
     return { deliveryId: id, outcome: "failed", detail: "subscriber disabled" };
   }
 
+  /* Load once per delivery to keep hot path predictable. */
+  const cfg = getConfig();
   const rl = await reserveSlidingWindow(
     record.subscriberId,
-    WINDOW_MS,
+    cfg.rateLimitWindowMs,
     sub.ratePerMinute
   );
   if (!rl.allowed) {
@@ -87,7 +90,7 @@ export async function runDeliveryOnce(
     method: "POST",
     headers,
     body: record.payload,
-    timeoutMs: getConfig().defaultTimeoutMs,
+    timeoutMs: cfg.defaultTimeoutMs,
   });
 
   const attemptNo = record.attemptCount + 1;
@@ -113,7 +116,7 @@ export async function runDeliveryOnce(
       httpStatus: httpRes.statusCode,
       errorMessage: httpRes.errorMessage,
     },
-    getConfig().maxDeliveryAttempts
+    cfg.maxDeliveryAttempts
   );
 
   await updateDeliveryState(dispatch);
