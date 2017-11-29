@@ -24,11 +24,24 @@ export interface ParseFailure {
 
 export type SqsParseOutcome = ParseResult | ParseFailure;
 
+/** Guard against pathological double-encoding loops from upstream publishers. */
+const MAX_SNS_UNWRAP_DEPTH = 4;
+
 /**
  * Expected worker queue JSON shape:
  * { "subscriberId": "uuid", "envelope": { ...WebhookEventEnvelope } }
+ *
+ * When the queue is subscribed to an SNS topic, the payload may be an SNS
+ * notification object; we unwrap the `Message` field when present.
  */
 export function parseSqsFanoutBody(raw: string): SqsParseOutcome {
+  return parseSqsFanoutBodyInner(raw, 0);
+}
+
+function parseSqsFanoutBodyInner(raw: string, depth: number): SqsParseOutcome {
+  if (depth > MAX_SNS_UNWRAP_DEPTH) {
+    return { ok: false, reason: "sns_unwrap_depth" };
+  }
   let parsed: any;
   try {
     parsed = JSON.parse(raw);
@@ -38,6 +51,16 @@ export function parseSqsFanoutBody(raw: string): SqsParseOutcome {
   }
   if (typeof parsed !== "object" || parsed === null) {
     return { ok: false, reason: "not_object" };
+  }
+  /*
+   * SNS notifications repeat the outer envelope; only the string Message body
+   * carries our fanout JSON. Ignore other Type values and pass through.
+   */
+  if (
+    parsed.Type === "Notification" &&
+    typeof parsed.Message === "string"
+  ) {
+    return parseSqsFanoutBodyInner(parsed.Message, depth + 1);
   }
   if (typeof parsed.subscriberId !== "string") {
     return { ok: false, reason: "missing_subscriberId" };
@@ -62,6 +85,7 @@ export function parseSqsFanoutBody(raw: string): SqsParseOutcome {
     return { ok: false, reason: `envelope:${msg}` };
   }
 }
+
 
 export function formatSqsFanoutBody(payload: SqsFanoutPayload): string {
   return JSON.stringify({
