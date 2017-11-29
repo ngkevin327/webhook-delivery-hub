@@ -36,6 +36,32 @@ async function runCallbacks(): Promise<void> {
   }
 }
 
+/**
+ * Optional pause after user callbacks so in-flight HTTP requests can finish.
+ * Bounded to avoid hanging orchestration forever.
+ */
+export function readShutdownGraceMs(): number {
+  const raw = process.env.SHUTDOWN_GRACE_MS;
+  if (raw === undefined || raw === "") {
+    return 0;
+  }
+  const n = parseInt(raw, 10);
+  if (Number.isNaN(n) || n < 0 || n > 60_000) {
+    return 0;
+  }
+  return n;
+}
+
+function sleepMs(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+/**
+ * Runs registered shutdown hooks, optionally waits SHUTDOWN_GRACE_MS, then
+ * closes the Postgres pool and Redis connection. Safe to call once per process.
+ */
 export async function gracefulShutdown(reason: string): Promise<void> {
   if (shuttingDown) {
     return;
@@ -43,6 +69,11 @@ export async function gracefulShutdown(reason: string): Promise<void> {
   shuttingDown = true;
   log.info("shutdown_begin", { reason });
   await runCallbacks();
+  const grace = readShutdownGraceMs();
+  if (grace > 0) {
+    log.info("shutdown_grace_wait", { ms: grace });
+    await sleepMs(grace);
+  }
   try {
     await closePool();
   } catch (e) {
