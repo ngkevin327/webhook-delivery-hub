@@ -27,6 +27,10 @@ export interface AppConfig {
    * Must stay within the same bounds enforced by `reserveSlidingWindow`.
    */
   readonly rateLimitWindowMs: number;
+  /**
+   * Max concurrent connections in the shared `pg` pool (libpq pool size).
+   */
+  readonly databasePoolMax: number;
 }
 
 function readEnv(name: string): string | undefined {
@@ -139,6 +143,11 @@ export function loadConfig(): AppConfig {
     throw new Error("RATE_LIMIT_WINDOW_MS out of supported range");
   }
 
+  const databasePoolMax = readInt("PG_POOL_MAX", 20);
+  if (databasePoolMax < 1 || databasePoolMax > 100) {
+    throw new Error("PG_POOL_MAX out of supported range");
+  }
+
   return {
     nodeEnv,
     port,
@@ -158,6 +167,7 @@ export function loadConfig(): AppConfig {
     backoffJitterRatio,
     logLevel,
     rateLimitWindowMs,
+    databasePoolMax,
   };
 }
 

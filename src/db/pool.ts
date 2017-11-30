@@ -34,7 +34,7 @@ export function getPool(): Pool {
     const conn = databaseUrlWithApplicationName(cfg.databaseUrl);
     pool = new Pool({
       connectionString: conn,
-      max: 20,
+      max: cfg.databasePoolMax,
       idleTimeoutMillis: 30000,
       connectionTimeoutMillis: 10_000,
     });
