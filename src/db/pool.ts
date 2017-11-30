@@ -8,11 +8,32 @@ import { log } from "../logging";
 
 let pool: Pool | null = null;
 
+/**
+ * Appends `application_name` for pg_stat_activity visibility unless already set.
+ */
+export function databaseUrlWithApplicationName(
+  databaseUrl: string,
+  applicationName: string = "reliable_webhooks"
+): string {
+  /*
+   * Driver-specific: libpq honors application_name for pg_stat_activity.
+   * Skip when already set so docker-compose DATABASE_URL remains authoritative.
+   */
+  if (databaseUrl.indexOf("application_name=") >= 0) {
+    return databaseUrl;
+  }
+  const joiner = databaseUrl.indexOf("?") >= 0 ? "&" : "?";
+  return `${databaseUrl}${joiner}application_name=${encodeURIComponent(
+    applicationName
+  )}`;
+}
+
 export function getPool(): Pool {
   if (pool === null) {
     const cfg = getConfig();
+    const conn = databaseUrlWithApplicationName(cfg.databaseUrl);
     pool = new Pool({
-      connectionString: cfg.databaseUrl,
+      connectionString: conn,
       max: 20,
       idleTimeoutMillis: 30000,
       connectionTimeoutMillis: 10_000,
